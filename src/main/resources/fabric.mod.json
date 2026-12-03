@@ -1,0 +1,38 @@
+{
+	"schemaVersion": 1,
+	"id": "nouimod",
+	"version": "${version}",
+	"name": "No-UI Mod",
+	"description": "My first Minecraft mod.",
+	"authors": [
+		"Matheus"
+	],
+	"contact": {
+		"homepage": "",
+		"sources": ""
+	},
+	"license": "CC0-1.0",
+	"icon": "assets/nouimod/icon.png",
+	"environment": "*",
+	"entrypoints": {
+		"main": [
+			"com.matheus.nouimod.NoUiMod"
+		],
+		"client": [
+			"com.matheus.nouimod.client.NoUiModClient"
+		]
+	},
+	"mixins": [
+		"nouimod.mixins.json",
+		{
+			"config": "nouimod.client.mixins.json",
+			"environment": "client"
+		}
+	],
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~26.3",
+		"java": ">=25",
+		"fabric-api": "*"
+	}
+}
