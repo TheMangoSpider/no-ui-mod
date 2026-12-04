@@ -5,7 +5,9 @@
 	"mixins": [
 		"CrafterBlockEntityMixin",
 		"CrafterBlockMixin",
-		"ExampleMixin"
+		"ExampleMixin",
+		"PoiTypeMixin",
+		"PoiTypesInvoker"
 	],
 	"injectors": {
 		"defaultRequire": 1
