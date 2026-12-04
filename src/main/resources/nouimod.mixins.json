@@ -9,7 +9,9 @@
 		"ChestBlockMixin",
 		"EnderChestBlockEntityMixin",
 		"EnderChestBlockMixin",
-		"ExampleMixin"
+		"ExampleMixin",
+		"ShulkerBoxBlockEntityMixin",
+		"ShulkerBoxBlockMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

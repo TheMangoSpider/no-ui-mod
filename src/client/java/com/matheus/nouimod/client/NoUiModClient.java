@@ -4,6 +4,7 @@ import com.matheus.nouimod.client.render.BarrelItemsRenderer;
 import com.matheus.nouimod.client.render.ChestItemsRenderer;
 import com.matheus.nouimod.client.render.CraftingStationRenderer;
 import com.matheus.nouimod.client.render.FurnaceStationRenderer;
+import com.matheus.nouimod.client.render.ShulkerItemsRenderer;
 import com.matheus.nouimod.registry.ModBlocks;
 import net.fabricmc.api.ClientModInitializer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderers;
@@ -23,6 +24,8 @@ public class NoUiModClient implements ClientModInitializer {
 		BlockEntityRenderers.<ChestBlockEntity, net.minecraft.client.renderer.blockentity.state.ChestRenderState>register(BlockEntityTypes.CHEST, ChestItemsRenderer::new);
 		BlockEntityRenderers.<ChestBlockEntity, net.minecraft.client.renderer.blockentity.state.ChestRenderState>register(BlockEntityTypes.TRAPPED_CHEST, ChestItemsRenderer::new);
 		BlockEntityRenderers.<EnderChestBlockEntity, net.minecraft.client.renderer.blockentity.state.ChestRenderState>register(BlockEntityTypes.ENDER_CHEST, ChestItemsRenderer::new);
+		// Vanilla's shulker box renderer plus the items standing inside open ones.
+		BlockEntityRenderers.register(BlockEntityTypes.SHULKER_BOX, ShulkerItemsRenderer::new);
 		// Open barrels' items, standing out of the open end. (Vanilla has no renderer for barrels.)
 		BlockEntityRenderers.register(BlockEntityTypes.BARREL, BarrelItemsRenderer::new);
 		// Your own ender chest items, sent by the server, for drawing inside open ender chests.

@@ -74,7 +74,7 @@ public final class StandingItems {
 		BlockState blockState = blockEntity.getBlockState();
 		LocalPlayer player = Minecraft.getInstance().player;
 		Vec3 eye = player != null ? player.getEyePosition(partialTicks) : Vec3.atCenterOf(pos);
-		this.frame = ChestLayout.frame(blockState);
+		this.frame = ChestLayout.frame(level, pos, blockState);
 
 		int seed = (int) pos.asLong();
 		for (int slot = 0; slot < SLOTS; slot++) {

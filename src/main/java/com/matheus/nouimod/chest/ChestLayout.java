@@ -4,9 +4,11 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Vec3i;
 import net.minecraft.world.Container;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BarrelBlock;
 import net.minecraft.world.level.block.ChestBlock;
+import net.minecraft.world.level.block.ShulkerBoxBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.ChestType;
@@ -26,6 +28,8 @@ import org.jspecify.annotations.Nullable;
  *   <li>Chests: on the dark square inside, facing out of the front. In a double chest each half
  *       shows its own 27 slots, so together they make 3 rows of 18. Ender chests are the same,
  *       showing the looking player's own items.</li>
+ *   <li>Shulker boxes: standing on the base under the lifted lid, like a chest's, facing
+ *       whoever opened the box (they have no front of their own).</li>
  *   <li>Barrels: lying flat on the open end in a 6 by 5 grid, like the crafting station's
  *       (27 slots fill 4 and a half rows, from the top left). On a sideways barrel the tops of
  *       the items point up; on one facing up or down, north.</li>
@@ -46,6 +50,10 @@ public final class ChestLayout {
 
 	/** Where a chest's items stand: the top of its base, 10 pixels up, i.e. 2 above the centre. */
 	private static final float CHEST_FLOOR = 2.0F * PX;
+	/** Where a shulker box's items stand: on top of its base, which is the bottom half of the block. */
+	private static final float SHULKER_FLOOR = 0.0F;
+	/** Half the width of a shulker box's base the items cover: all but a 2-pixel rim. */
+	private static final float SHULKER_HALF_WIDTH = 6.0F * PX;
 	/** Where a barrel's items stand: on its open end, the block's surface. */
 	private static final float BARREL_FLOOR = 8.0F * PX;
 	/** Half the width of the dark square inside a chest, where the items stand. */
@@ -97,10 +105,21 @@ public final class ChestLayout {
 		}
 	}
 
-	/** The frame for one block, fixed by which way it faces. */
-	public static Frame frame(final BlockState state) {
+	/** The frame for one block: fixed by which way it faces, and for a shulker box, who opened it. */
+	public static Frame frame(final BlockGetter level, final BlockPos pos, final BlockState state) {
 		if (state.getBlock() instanceof BarrelBlock) {
 			return barrelFrame(state.getValue(BarrelBlock.FACING));
+		}
+		if (state.getBlock() instanceof ShulkerBoxBlock) {
+			Direction up = state.getValue(ShulkerBoxBlock.FACING);
+			Direction front = level.getBlockEntity(pos) instanceof NoUiShulker shulker ? shulker.nouimod$getFront() : defaultFront(up);
+			if (front.getAxis() == up.getAxis()) {
+				front = defaultFront(up);
+			}
+			Vec3i right = up.getUnitVec3i().cross(front.getUnitVec3i());
+			return new Frame(
+				Direction.getNearest(right, Direction.EAST), up, front, SHULKER_FLOOR, -SHULKER_HALF_WIDTH, SHULKER_HALF_WIDTH, false, ITEM_SCALE, HIT_PADDING
+			);
 		}
 		Direction facing = state.getValue(BlockStateProperties.HORIZONTAL_FACING);
 		Direction right = facing.getCounterClockWise();
@@ -116,6 +135,20 @@ public final class ChestLayout {
 			}
 		}
 		return new Frame(right, Direction.UP, facing, CHEST_FLOOR, from, to, false, ITEM_SCALE, HIT_PADDING);
+	}
+
+	/**
+	 * Which way items standing along {@code up} should face to face someone at {@code toViewer}
+	 * (relative to the block's middle): the nearest side across {@code up}.
+	 */
+	public static Direction frontToward(final Direction up, final Vec3 toViewer) {
+		Vec3 upAxis = Vec3.atLowerCornerOf(up.getUnitVec3i());
+		Vec3 across = toViewer.subtract(upAxis.scale(toViewer.dot(upAxis)));
+		return across.lengthSqr() < 1.0E-6 ? defaultFront(up) : Direction.getApproximateNearest(across);
+	}
+
+	private static Direction defaultFront(final Direction up) {
+		return up.getAxis() == Direction.Axis.Y ? Direction.SOUTH : Direction.UP;
 	}
 
 	/** Items lie flat on the barrel's open end, facing out of it. */
@@ -179,7 +212,7 @@ public final class ChestLayout {
 			if (halfState.getBlock() != state.getBlock() || items == null) {
 				continue;
 			}
-			Frame frame = frame(halfState);
+			Frame frame = frame(level, half, halfState);
 			// A grid item's clickable area is its whole cell (cells don't overlap); a standing
 			// item's is the item plus padding.
 			double halfAcross = frame.flat() ? BARREL_HALF_WIDTH / BARREL_COLUMNS : frame.itemScale() / 2.0 + frame.hitPadding();
@@ -223,7 +256,7 @@ public final class ChestLayout {
 			if (halfState.getBlock() != state.getBlock()) {
 				continue;
 			}
-			Frame frame = frame(halfState);
+			Frame frame = frame(level, half, halfState);
 			// The space is lined up with the world's axes, so two opposite corners make the box.
 			AABB inside;
 			if (frame.flat()) {

@@ -20,15 +20,17 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BarrelBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.ChestBlock;
+import net.minecraft.world.level.block.ShulkerBoxBlock;
 import net.minecraft.world.level.block.TrappedChestBlock;
 import net.minecraft.world.level.block.entity.BarrelBlockEntity;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.minecraft.world.level.block.entity.ShulkerBoxBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * What clicking a chest, ender chest or barrel does, instead of opening its screen. Called
+ * What clicking a chest, ender chest, shulker box or barrel does, instead of opening its screen. Called
  * from the mixins. "Lid" below means a barrel's open end too.
  * <ul>
  *   <li>Closed lid: any right-click opens it.</li>
@@ -68,6 +70,7 @@ public final class ChestInteractions {
 			playLidSound(serverLevel, halves, open ? block.getOpenChestSound() : block.getCloseChestSound());
 			if (open) {
 				player.awardStat(openStat);
+				PiglinAi.angerNearbyPiglins(serverLevel, player, true);
 			}
 		});
 	}
@@ -101,6 +104,7 @@ public final class ChestInteractions {
 			playLidSound(serverLevel, new BlockPos[] {pos}, open ? SoundEvents.ENDER_CHEST_OPEN : SoundEvents.ENDER_CHEST_CLOSE);
 			if (open) {
 				player.awardStat(Stats.OPEN_ENDERCHEST);
+				PiglinAi.angerNearbyPiglins(serverLevel, player, true);
 			}
 		});
 	}
@@ -112,6 +116,39 @@ public final class ChestInteractions {
 	/** Every ender chest shows the player's own items. */
 	private static ChestLayout.Contents enderContents(final Player player) {
 		return half -> player.getEnderChestInventory();
+	}
+
+	// ---- Shulker boxes ------------------------------------------------------------------------------
+
+	/**
+	 * @param canOpen  vanilla's check that nothing is in the way of the lid
+	 */
+	public static InteractionResult useShulkerWithoutItem(
+		final ShulkerBoxBlock block, final BlockState state, final Level level, final BlockPos pos, final Player player, final boolean canOpen
+	) {
+		return useWithoutItem(state, level, pos, player, isLidOpen(level, pos), shulkerContents(level), !canOpen, (serverLevel, open) -> {
+			if (level.getBlockEntity(pos) instanceof ShulkerBoxBlockEntity shulker && shulker instanceof NoUiShulker lid) {
+				if (open) {
+					shulker.unpackLootTable(player);
+					// No front of its own: the items face whoever opened it, from then until it closes.
+					lid.nouimod$setFront(ChestLayout.frontToward(state.getValue(ShulkerBoxBlock.FACING), player.getEyePosition().subtract(Vec3.atCenterOf(pos))));
+				}
+				lid.nouimod$setLidOpen(open);
+			}
+			playLidSound(serverLevel, new BlockPos[] {pos}, open ? SoundEvents.SHULKER_BOX_OPEN : SoundEvents.SHULKER_BOX_CLOSE);
+			if (open) {
+				player.awardStat(Stats.OPEN_SHULKER_BOX);
+				PiglinAi.angerNearbyPiglins(serverLevel, player, true);
+			}
+		});
+	}
+
+	public static InteractionResult useShulkerItemOn(final ItemStack stack, final BlockState state, final Level level, final BlockPos pos, final Player player) {
+		return useItemOn(stack, state, level, pos, player, isLidOpen(level, pos), shulkerContents(level));
+	}
+
+	private static ChestLayout.Contents shulkerContents(final Level level) {
+		return half -> level.getBlockEntity(half) instanceof ShulkerBoxBlockEntity shulker ? shulker : null;
 	}
 
 	// ---- Barrels -----------------------------------------------------------------------------------
@@ -131,6 +168,7 @@ public final class ChestInteractions {
 			);
 			if (open) {
 				player.awardStat(Stats.OPEN_BARREL);
+				PiglinAi.angerNearbyPiglins(serverLevel, player, true);
 			}
 		});
 	}
@@ -183,9 +221,6 @@ public final class ChestInteractions {
 		if (level instanceof ServerLevel serverLevel) {
 			lidChange.apply(serverLevel, !open);
 			serverLevel.gameEvent(player, !open ? GameEvent.CONTAINER_OPEN : GameEvent.CONTAINER_CLOSE, pos);
-			if (!open) {
-				PiglinAi.angerNearbyPiglins(serverLevel, player, true);
-			}
 		}
 		return InteractionResult.SUCCESS;
 	}
@@ -236,6 +271,12 @@ public final class ChestInteractions {
 	 * filling empty slots, back row first and left to right across both halves of a double chest.
 	 */
 	private static void insert(final ServerLevel level, final BlockPos pos, final List<Container> halves, final ItemStack fromHand, final Player player) {
+		// Like vanilla: shulker boxes (and anything else that can't go in a container item) don't go in shulker boxes.
+		boolean intoShulker = halves.stream().anyMatch(items -> items instanceof ShulkerBoxBlockEntity);
+		if (intoShulker && !fromHand.getItem().canFitInsideContainerItems()) {
+			level.playSound(null, pos, SoundEvents.BUNDLE_INSERT_FAIL, SoundSource.BLOCKS, 1.0F, 1.0F);
+			return;
+		}
 		// Slots in fill order: row by row, and within a row across every half from left to right.
 		List<int[]> order = new ArrayList<>(); // {half index, slot}
 		for (int row = 0; row < ChestLayout.ROWS; row++) {
