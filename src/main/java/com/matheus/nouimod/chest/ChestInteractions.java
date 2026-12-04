@@ -1,0 +1,250 @@
+package com.matheus.nouimod.chest;
+
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.core.BlockPos;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.stats.Stat;
+import net.minecraft.stats.Stats;
+import net.minecraft.util.Prediction;
+import net.minecraft.world.Container;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.monster.piglin.PiglinAi;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.ChestBlock;
+import net.minecraft.world.level.block.TrappedChestBlock;
+import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.gameevent.GameEvent;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * What clicking a chest or ender chest does, instead of opening its screen. Called from the
+ * chest mixins.
+ * <ul>
+ *   <li>Closed lid: any right-click opens it.</li>
+ *   <li>Open lid, empty hand, looking at an item: take that stack.</li>
+ *   <li>Open lid, empty hand, looking into the chest but between items: nothing (so a near miss
+ *       doesn't shut the lid on you).</li>
+ *   <li>Open lid, empty hand, clicking the outside of the chest, or sneaking: close it.</li>
+ *   <li>Open lid, holding something: put the stack in, filling from the back row.</li>
+ * </ul>
+ * A normal chest keeps its items in its block entity (or both, for a double chest); an ender
+ * chest uses the clicking player's own ender chest inventory.
+ */
+public final class ChestInteractions {
+	private ChestInteractions() {
+	}
+
+	// ---- Normal chests (and trapped and copper ones) ---------------------------------------------
+
+	public static InteractionResult useChestWithoutItem(
+		final ChestBlock block, final BlockState state, final Level level, final BlockPos pos, final Player player, final Stat<Identifier> openStat
+	) {
+		return useWithoutItem(state, level, pos, player, chestContents(level), isChestBlocked(level, pos, state), (serverLevel, open) -> {
+			BlockPos[] halves = ChestLayout.halves(pos, state);
+			for (BlockPos half : halves) {
+				if (level.getBlockEntity(half) instanceof ChestBlockEntity chest && chest instanceof NoUiChest lid) {
+					if (open) {
+						chest.unpackLootTable(player); // loot chests fill the first time they're opened
+					}
+					lid.nouimod$setLidOpen(open);
+				}
+				if (block instanceof TrappedChestBlock) {
+					// Trapped chests give a redstone signal while open; tell the neighbours it changed.
+					serverLevel.updateNeighborsAt(half, block);
+					serverLevel.updateNeighborsAt(half.below(), block);
+				}
+			}
+			playLidSound(serverLevel, halves, open ? block.getOpenChestSound() : block.getCloseChestSound());
+			if (open) {
+				player.awardStat(openStat);
+			}
+		});
+	}
+
+	public static InteractionResult useChestItemOn(final ItemStack stack, final BlockState state, final Level level, final BlockPos pos, final Player player) {
+		return useItemOn(stack, state, level, pos, player, chestContents(level));
+	}
+
+	private static ChestLayout.Contents chestContents(final Level level) {
+		return half -> level.getBlockEntity(half) instanceof ChestBlockEntity chest ? chest : null;
+	}
+
+	private static boolean isChestBlocked(final Level level, final BlockPos pos, final BlockState state) {
+		for (BlockPos half : ChestLayout.halves(pos, state)) {
+			if (ChestBlock.isChestBlockedAt(level, half)) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	// ---- Ender chests -----------------------------------------------------------------------------
+
+	public static InteractionResult useEnderWithoutItem(final BlockState state, final Level level, final BlockPos pos, final Player player) {
+		// Like vanilla: a solid block on top keeps it shut.
+		boolean blocked = level.getBlockState(pos.above()).isRedstoneConductor(level, pos.above());
+		return useWithoutItem(state, level, pos, player, enderContents(player), blocked, (serverLevel, open) -> {
+			if (level.getBlockEntity(pos) instanceof NoUiChest lid) {
+				lid.nouimod$setLidOpen(open);
+			}
+			playLidSound(serverLevel, new BlockPos[] {pos}, open ? SoundEvents.ENDER_CHEST_OPEN : SoundEvents.ENDER_CHEST_CLOSE);
+			if (open) {
+				player.awardStat(Stats.OPEN_ENDERCHEST);
+			}
+		});
+	}
+
+	public static InteractionResult useEnderItemOn(final ItemStack stack, final BlockState state, final Level level, final BlockPos pos, final Player player) {
+		return useItemOn(stack, state, level, pos, player, enderContents(player));
+	}
+
+	/** Every ender chest shows the player's own items. */
+	private static ChestLayout.Contents enderContents(final Player player) {
+		return half -> player.getEnderChestInventory();
+	}
+
+	// ---- Shared -----------------------------------------------------------------------------------
+
+	/** Opens or closes the lid (server only): the chest-specific part, after which we add the shared effects. */
+	@FunctionalInterface
+	private interface LidChange {
+		void apply(ServerLevel level, boolean open);
+	}
+
+	private static InteractionResult useWithoutItem(
+		final BlockState state, final Level level, final BlockPos pos, final Player player, final ChestLayout.Contents contents,
+		final boolean blocked, final LidChange lidChange
+	) {
+		if (!(level.getBlockEntity(pos) instanceof NoUiChest lid)) {
+			return InteractionResult.PASS;
+		}
+		boolean open = lid.nouimod$isLidOpen();
+		if (open && !player.isSecondaryUseActive()) {
+			Vec3 eye = player.getEyePosition();
+			Vec3 look = player.getViewVector(1.0F);
+			double reach = player.blockInteractionRange() + 1.0;
+			ChestLayout.Hit hit = ChestLayout.lookedAt(level, pos, state, eye, look, reach, contents);
+			if (hit != null) {
+				if (level instanceof ServerLevel serverLevel) {
+					take(serverLevel, hit, contents.at(hit.pos()), player);
+				}
+				return InteractionResult.SUCCESS;
+			}
+			if (ChestLayout.looksInside(level, pos, state, eye, look, reach)) {
+				return InteractionResult.SUCCESS; // a near miss: don't close the lid on them
+			}
+		}
+		if (!open && blocked) {
+			return InteractionResult.SUCCESS; // vanilla won't open it either
+		}
+		if (level instanceof ServerLevel serverLevel) {
+			lidChange.apply(serverLevel, !open);
+			serverLevel.gameEvent(player, !open ? GameEvent.CONTAINER_OPEN : GameEvent.CONTAINER_CLOSE, pos);
+			if (!open) {
+				PiglinAi.angerNearbyPiglins(serverLevel, player, true);
+			}
+		}
+		return InteractionResult.SUCCESS;
+	}
+
+	private static InteractionResult useItemOn(
+		final ItemStack stack, final BlockState state, final Level level, final BlockPos pos, final Player player, final ChestLayout.Contents contents
+	) {
+		if (stack.isEmpty() || !(level.getBlockEntity(pos) instanceof NoUiChest lid) || !lid.nouimod$isLidOpen()) {
+			// Closed: open it, same as with an empty hand (vanilla also opens a chest whatever you hold).
+			return InteractionResult.TRY_WITH_EMPTY_HAND;
+		}
+		if (level instanceof ServerLevel serverLevel) {
+			List<Container> halves = new ArrayList<>();
+			for (BlockPos half : ChestLayout.halves(pos, state)) {
+				Container items = contents.at(half);
+				if (items != null && !halves.contains(items)) {
+					halves.add(items);
+				}
+			}
+			insert(serverLevel, pos, halves, stack, player);
+		}
+		return InteractionResult.SUCCESS;
+	}
+
+	private static void playLidSound(final ServerLevel level, final BlockPos[] halves, final SoundEvent sound) {
+		Vec3 middle = Vec3.ZERO;
+		for (BlockPos half : halves) {
+			middle = middle.add(Vec3.atCenterOf(half).scale(1.0 / halves.length));
+		}
+		level.playSound(null, middle.x, middle.y, middle.z, sound, SoundSource.BLOCKS, 0.5F, level.getRandom().nextFloat() * 0.1F + 0.9F);
+	}
+
+	/** Gives one slot's whole stack to the player. */
+	private static void take(final ServerLevel level, final ChestLayout.Hit hit, final Container items, final Player player) {
+		if (items == null) {
+			return;
+		}
+		ItemStack taken = items.removeItemNoUpdate(hit.slot());
+		items.setChanged();
+		player.getInventory().placeItemBackInInventory(taken, Prediction.SERVER_ONLY);
+		level.playSound(null, hit.pos(), SoundEvents.BUNDLE_REMOVE_ONE, SoundSource.BLOCKS, 1.0F, 1.0F);
+		level.gameEvent(player, GameEvent.BLOCK_CHANGE, hit.pos());
+	}
+
+	/**
+	 * Puts as much of the held stack in as fits: first topping up stacks of the same item, then
+	 * filling empty slots, back row first and left to right across both halves of a double chest.
+	 */
+	private static void insert(final ServerLevel level, final BlockPos pos, final List<Container> halves, final ItemStack fromHand, final Player player) {
+		// Slots in fill order: row by row, and within a row across every half from left to right.
+		List<int[]> order = new ArrayList<>(); // {half index, slot}
+		for (int row = 0; row < ChestLayout.ROWS; row++) {
+			for (int h = 0; h < halves.size(); h++) {
+				for (int column = 0; column < ChestLayout.COLUMNS; column++) {
+					order.add(new int[] {h, row * ChestLayout.COLUMNS + column});
+				}
+			}
+		}
+
+		int room = 0;
+		for (int[] spot : order) {
+			ItemStack inSlot = halves.get(spot[0]).getItem(spot[1]);
+			if (inSlot.isEmpty()) {
+				room += fromHand.getMaxStackSize();
+			} else if (ItemStack.isSameItemSameComponents(inSlot, fromHand)) {
+				room += inSlot.getMaxStackSize() - inSlot.getCount();
+			}
+		}
+		if (room <= 0) {
+			level.playSound(null, pos, SoundEvents.BUNDLE_INSERT_FAIL, SoundSource.BLOCKS, 1.0F, 1.0F);
+			return;
+		}
+		ItemStack moving = fromHand.consumeAndReturn(Math.min(room, fromHand.getCount()), player);
+
+		for (boolean topUpPass : new boolean[] {true, false}) {
+			for (int[] spot : order) {
+				if (moving.isEmpty()) {
+					break;
+				}
+				Container items = halves.get(spot[0]);
+				ItemStack inSlot = items.getItem(spot[1]);
+				if (topUpPass && !inSlot.isEmpty() && ItemStack.isSameItemSameComponents(inSlot, moving)) {
+					int added = Math.min(moving.getCount(), inSlot.getMaxStackSize() - inSlot.getCount());
+					inSlot.grow(added);
+					moving.shrink(added);
+				} else if (!topUpPass && inSlot.isEmpty()) {
+					items.setItem(spot[1], moving.split(moving.getMaxStackSize()));
+				}
+			}
+		}
+		for (Container items : halves) {
+			items.setChanged();
+		}
+		level.playSound(null, pos, SoundEvents.BUNDLE_INSERT, SoundSource.BLOCKS, 1.0F, 1.0F);
+		level.gameEvent(player, GameEvent.BLOCK_CHANGE, pos);
+	}
+}

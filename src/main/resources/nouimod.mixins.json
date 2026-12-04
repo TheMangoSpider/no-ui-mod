@@ -3,6 +3,10 @@
 	"package": "com.matheus.nouimod.mixin",
 	"compatibilityLevel": "JAVA_25",
 	"mixins": [
+		"ChestBlockEntityMixin",
+		"ChestBlockMixin",
+		"EnderChestBlockEntityMixin",
+		"EnderChestBlockMixin",
 		"ExampleMixin"
 	],
 	"injectors": {
