@@ -24,6 +24,17 @@ A Minecraft mod built with [Fabric](https://fabricmc.net/).
 - `src/main/resources/assets/nouimod/`: textures, models, lang files
 - `gradle.properties`: version numbers (see https://fabricmc.net/develop to update)
 
+## Libraries
+
+| Library | How it's used | Shipped to players? |
+| --- | --- | --- |
+| Fabric API | Core hooks: block-click events, networking, rendering helpers | Required dependency |
+| Jade | Optional integration: HUD tooltip showing a station's contents and progress | No, optional (`suggests`) |
+| JEI | Optional integration: shows our in-world recipes in a recipe viewer | No, optional (`suggests`) |
+| Mod Menu | In-game mod list, dev only | No |
+
+Versions live in `gradle.properties`; the dependency lines are in `build.gradle`.
+
 ## Docs
 
 - Fabric docs: https://docs.fabricmc.net/

@@ -9,6 +9,20 @@ repositories {
 	// Loom adds the essential maven repositories to download Minecraft and libraries from automatically.
 	// See https://docs.gradle.org/current/userguide/declaring_repositories.html
 	// for more information about repositories.
+
+	// Modrinth's Maven repo: lets Gradle download any mod published on modrinth.com
+	// as "maven.modrinth:<project-slug>:<version>".
+	exclusiveContent {
+		forRepository {
+			maven {
+				name = "Modrinth"
+				url = "https://api.modrinth.com/maven"
+			}
+		}
+		filter {
+			includeGroup "maven.modrinth"
+		}
+	}
 }
 
 loom {
@@ -29,6 +43,23 @@ dependencies {
 
 	// Fabric API. This is technically optional, but you probably want it anyway.
 	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+
+	// --- Optional integrations ---
+	// compileOnly  = our code can use their classes, but they're NOT bundled or required.
+	// localRuntime = they're loaded when YOU run the game from here (runClient), not shipped to players.
+
+	// Mod Menu: in-game mod list (and a place for a config button later). Dev convenience only.
+	localRuntime "maven.modrinth:modmenu:${project.modmenu_version}"
+
+	// Jade: the "what am I looking at" HUD tooltip. Without a GUI, this is how players
+	// will see what's on a station and how far along it is.
+	compileOnly "maven.modrinth:jade:${project.jade_version}"
+	localRuntime "maven.modrinth:jade:${project.jade_version}"
+
+	// JEI: recipe viewer, so players can look up the in-world recipes we invent.
+	compileOnly "maven.modrinth:jei:${project.jei_version}"
+	localRuntime "maven.modrinth:jei:${project.jei_version}"
+	localRuntime "maven.modrinth:mezzconfig:${project.mezzconfig_version}" // required by JEI
 }
 
 processResources {
