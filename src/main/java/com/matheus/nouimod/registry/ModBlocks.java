@@ -1,6 +1,7 @@
 package com.matheus.nouimod.registry;
 
 import com.matheus.nouimod.NoUiMod;
+import com.matheus.nouimod.anvil.AnvilBlockEntity;
 import com.matheus.nouimod.block.CraftingStationBlock;
 import com.matheus.nouimod.block.entity.CraftingStationBlockEntity;
 import com.matheus.nouimod.block.FurnaceStationBlock;
@@ -17,6 +18,7 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
@@ -86,6 +88,13 @@ public final class ModBlocks {
 		BuiltInRegistries.BLOCK_ENTITY_TYPE,
 		NoUiMod.id("smithing_station"),
 		new BlockEntityType<>(SmithingStationBlockEntity::new, Set.of(SMITHING_STATION))
+	);
+
+	/** Vanilla anvils (all three wear stages) get one of these to hold the items lying on them. */
+	public static final BlockEntityType<AnvilBlockEntity> ANVIL_ENTITY = Registry.register(
+		BuiltInRegistries.BLOCK_ENTITY_TYPE,
+		NoUiMod.id("anvil"),
+		new BlockEntityType<>(AnvilBlockEntity::new, Set.of(Blocks.ANVIL, Blocks.CHIPPED_ANVIL, Blocks.DAMAGED_ANVIL))
 	);
 
 	/** One block entity type for all three: they only differ in their block's {@link FurnaceStationBlock.Kind}. */

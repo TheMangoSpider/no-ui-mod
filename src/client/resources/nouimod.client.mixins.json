@@ -4,7 +4,8 @@
 	"compatibilityLevel": "JAVA_25",
 	"client": [
 		"EntityRenderDispatcherAccessor",
-		"ExampleClientMixin"
+		"ExampleClientMixin",
+		"MinecraftUseMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

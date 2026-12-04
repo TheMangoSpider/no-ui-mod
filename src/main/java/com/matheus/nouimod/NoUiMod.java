@@ -1,5 +1,6 @@
 package com.matheus.nouimod;
 
+import com.matheus.nouimod.anvil.AnvilInteractions;
 import com.matheus.nouimod.registry.JobSites;
 import com.matheus.nouimod.registry.ModBlocks;
 import net.fabricmc.api.ModInitializer;
@@ -25,6 +26,7 @@ public class NoUiMod implements ModInitializer {
 
 		ModBlocks.init();
 		JobSites.init();
+		AnvilInteractions.init();
 
 		LOGGER.info("No-UI Mod loaded!");
 	}

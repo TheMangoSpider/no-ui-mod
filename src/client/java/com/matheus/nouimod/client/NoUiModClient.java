@@ -1,5 +1,6 @@
 package com.matheus.nouimod.client;
 
+import com.matheus.nouimod.client.render.AnvilRenderer;
 import com.matheus.nouimod.client.render.CrafterItemsRenderer;
 import com.matheus.nouimod.client.render.CraftingStationRenderer;
 import com.matheus.nouimod.client.render.FurnaceStationRenderer;
@@ -18,6 +19,8 @@ public class NoUiModClient implements ClientModInitializer {
 		BlockEntityRenderers.register(ModBlocks.FURNACE_STATION_ENTITY, FurnaceStationRenderer::new);
 		// Draws the 3 items and the result hologram on every smithing station.
 		BlockEntityRenderers.register(ModBlocks.SMITHING_STATION_ENTITY, SmithingStationRenderer::new);
+		// Anvils' items and their readout (cost, durability, enchantments, name).
+		BlockEntityRenderers.register(ModBlocks.ANVIL_ENTITY, AnvilRenderer::new);
 		// Crafters' grids, locked cells and result holograms. (Vanilla has no renderer for crafters.)
 		BlockEntityRenderers.register(BlockEntityTypes.CRAFTER, CrafterItemsRenderer::new);
 	}

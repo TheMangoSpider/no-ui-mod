@@ -6,5 +6,9 @@
   "message.nouimod.crafter_missing_materials": "To fill Crafter using output you must have all the material for the output in your inventory",
   "message.nouimod.crafter_no_recipe": "No crafting recipe makes that item",
   "message.nouimod.crafter_not_empty": "To fill Crafter using output it must be empty",
-  "block.nouimod.smithing_station": "Smithing Station"
+  "block.nouimod.smithing_station": "Smithing Station",
+  "message.nouimod.anvil_not_enough_levels": "Not enough levels: this needs %s",
+  "readout.nouimod.anvil_durability": "Durability +%s (%s/%s)",
+  "readout.nouimod.anvil_uses": "Uses %s %s",
+  "readout.nouimod.anvil_dropped": "%s (won't apply)"
 }
