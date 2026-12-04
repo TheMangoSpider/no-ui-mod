@@ -3,7 +3,9 @@
 	"package": "com.matheus.nouimod.mixin",
 	"compatibilityLevel": "JAVA_25",
 	"mixins": [
-		"ExampleMixin"
+		"ExampleMixin",
+		"PoiTypeMixin",
+		"PoiTypesInvoker"
 	],
 	"injectors": {
 		"defaultRequire": 1

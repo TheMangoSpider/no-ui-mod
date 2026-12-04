@@ -1,5 +1,6 @@
 package com.matheus.nouimod;
 
+import com.matheus.nouimod.registry.JobSites;
 import com.matheus.nouimod.registry.ModBlocks;
 import net.fabricmc.api.ModInitializer;
 
@@ -23,6 +24,7 @@ public class NoUiMod implements ModInitializer {
 		// Proceed with mild caution.
 
 		ModBlocks.init();
+		JobSites.init();
 
 		LOGGER.info("No-UI Mod loaded!");
 	}
