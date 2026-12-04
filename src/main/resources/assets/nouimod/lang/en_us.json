@@ -5,5 +5,6 @@
   "block.nouimod.smoker_station": "Smoker Station",
   "message.nouimod.crafter_missing_materials": "To fill Crafter using output you must have all the material for the output in your inventory",
   "message.nouimod.crafter_no_recipe": "No crafting recipe makes that item",
-  "message.nouimod.crafter_not_empty": "To fill Crafter using output it must be empty"
+  "message.nouimod.crafter_not_empty": "To fill Crafter using output it must be empty",
+  "block.nouimod.smithing_station": "Smithing Station"
 }

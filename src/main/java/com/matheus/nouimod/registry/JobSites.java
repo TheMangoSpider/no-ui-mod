@@ -10,8 +10,8 @@ import net.minecraft.world.level.block.Block;
 
 /**
  * Makes our stations villager job sites, like the vanilla blocks whose recipes now make them:
- * blast furnace station for armorers, smoker station for butchers. (The crafting station and
- * furnace station replace blocks that aren't job sites.)
+ * blast furnace station for armorers, smoker station for butchers, smithing station for
+ * toolsmiths. (The crafting station and furnace station replace blocks that aren't job sites.)
  */
 public final class JobSites {
 	private JobSites() {
@@ -21,6 +21,7 @@ public final class JobSites {
 	public static void init() {
 		add(PoiTypes.ARMORER, ModBlocks.BLAST_FURNACE_STATION);
 		add(PoiTypes.BUTCHER, ModBlocks.SMOKER_STATION);
+		add(PoiTypes.TOOLSMITH, ModBlocks.SMITHING_STATION);
 	}
 
 	/** Every state of the block (every direction, lit or not) counts as this job site. */
