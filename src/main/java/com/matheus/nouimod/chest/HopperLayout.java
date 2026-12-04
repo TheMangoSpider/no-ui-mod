@@ -2,8 +2,6 @@ package com.matheus.nouimod.chest;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.Vec3i;
-import net.minecraft.world.Container;
 import net.minecraft.world.level.block.HopperBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
@@ -18,10 +16,10 @@ import net.minecraft.world.phys.Vec3;
  *   <li>From above: lying in the bowl like the five on a die (four corners and the middle).</li>
  *   <li>From the side: in a row along the outside of the nearest wall of the bowl.</li>
  *   <li>From below: around the ring under the bowl, spaced evenly around the middle box like
- *       numbers on a clock, slot 1 first on the spout's side and going clockwise (seen from above).</li>
+ *       numbers on a clock, slot 1 first at the top as you see it and going round.</li>
  * </ul>
- * The bowl is the same whichever way the spout points; on top and underneath, the tops of the
- * items point the way the spout does (north if it points down).
+ * The bowl is the same whichever way the spout points. On top and underneath, the items turn to
+ * read the right way up from where you are.
  */
 public final class HopperLayout {
 	public static final int SLOTS = 5;
@@ -60,53 +58,46 @@ public final class HopperLayout {
 	private HopperLayout() {
 	}
 
-	/**
-	 * Where one item goes: its centre, which way it faces, which way its top points, its size
-	 * in blocks, and the size of the square that counts as clicking it. {@code right}
-	 * completes the frame (up x front).
-	 */
-	public record Spot(Vec3 centre, Direction right, Direction up, Direction front, float size, float hitSize) {
-	}
-
 	/** The face the viewer at {@code eye} is looking at most: the one pointing most toward them. */
 	public static Direction facingViewer(final BlockPos pos, final Vec3 eye) {
-		return Direction.getApproximateNearest(eye.subtract(Vec3.atLowerCornerOf(pos).add(BOWL_CENTRE)));
+		return Spots.facingViewer(Vec3.atLowerCornerOf(pos).add(BOWL_CENTRE), eye);
 	}
 
 	/** Where all 5 items go for a viewer at {@code eye}. */
-	public static Spot[] spots(final BlockState state, final BlockPos pos, final Vec3 eye) {
+	public static Spots.Spot[] spots(final BlockState state, final BlockPos pos, final Vec3 eye) {
 		Direction toward = facingViewer(pos, eye);
 		Direction spout = state.getValue(HopperBlock.FACING);
-		Direction itemTop = spout.getAxis().isHorizontal() ? spout : Direction.NORTH;
+		Direction fallback = spout.getAxis().isHorizontal() ? spout : Direction.NORTH;
+		Direction itemTop = toward.getAxis().isHorizontal() ? fallback : Spots.uprightFor(toward, Vec3.atLowerCornerOf(pos).add(BOWL_CENTRE), eye, fallback);
 		Vec3 corner = Vec3.atLowerCornerOf(pos);
-		Spot[] spots = new Spot[SLOTS];
+		Spots.Spot[] spots = new Spots.Spot[SLOTS];
 
 		if (toward == Direction.UP) {
-			Direction right = cross(itemTop, Direction.UP);
+			Direction right = Spots.cross(itemTop, Direction.UP);
 			for (int slot = 0; slot < SLOTS; slot++) {
 				float lift = LIFT + (slot == 2 ? TOP_MIDDLE_LIFT : 0.0F);
 				Vec3 centre = corner.add(0.5, TOP_FLOOR + lift, 0.5)
-					.add(along(right, DIE_FIVE[slot][0]))
-					.add(along(itemTop, DIE_FIVE[slot][1]));
-				spots[slot] = new Spot(centre, right, itemTop, Direction.UP, TOP_SIZE, TOP_SIZE + 0.5F * PX);
+					.add(Spots.along(right, DIE_FIVE[slot][0]))
+					.add(Spots.along(itemTop, DIE_FIVE[slot][1]));
+				spots[slot] = new Spots.Spot(centre, right, itemTop, Direction.UP, TOP_SIZE, TOP_SIZE + 0.5F * PX);
 			}
 		} else if (toward == Direction.DOWN) {
-			Direction right = cross(itemTop, Direction.DOWN);
+			Direction right = Spots.cross(itemTop, Direction.DOWN);
 			for (int slot = 0; slot < SLOTS; slot++) {
 				// Around the square ring, starting in the middle of the spout's side: a fifth of the way round each time.
 				Vec3 onRing = ringPoint(itemTop, slot / (float) SLOTS);
 				Vec3 centre = corner.add(0.5, BOTTOM_HEIGHT - LIFT, 0.5).add(onRing);
 				// The items are far apart down here, so each gets a big grab area: easy to hit from far below.
-				spots[slot] = new Spot(centre, right, itemTop, Direction.DOWN, BOTTOM_SIZE, BOTTOM_SIZE + 3.0F * PX);
+				spots[slot] = new Spots.Spot(centre, right, itemTop, Direction.DOWN, BOTTOM_SIZE, BOTTOM_SIZE + 3.0F * PX);
 			}
 		} else {
 			// A side: the wall facing the viewer. Left to right as they see it.
-			Direction right = cross(Direction.UP, toward);
+			Direction right = Spots.cross(Direction.UP, toward);
 			for (int slot = 0; slot < SLOTS; slot++) {
 				Vec3 centre = corner.add(0.5, SIDE_HEIGHT, 0.5)
-					.add(along(toward, 0.5F + LIFT))
-					.add(along(right, (slot - 2) * SIDE_SPACING));
-				spots[slot] = new Spot(centre, right, Direction.UP, toward, SIDE_SIZE, SIDE_SIZE + 0.5F * PX);
+					.add(Spots.along(toward, 0.5F + LIFT))
+					.add(Spots.along(right, (slot - 2) * SIDE_SPACING));
+				spots[slot] = new Spots.Spot(centre, right, Direction.UP, toward, SIDE_SIZE, SIDE_SIZE + 0.5F * PX);
 			}
 		}
 		return spots;
@@ -127,49 +118,7 @@ public final class HopperLayout {
 		}
 		// Along this edge, from its left end (seen from above, facing out) to its right end.
 		Direction alongEdge = edge.getClockWise();
-		return along(edge, RING_RADIUS).add(along(alongEdge, distance - RING_RADIUS));
+		return Spots.along(edge, RING_RADIUS).add(Spots.along(alongEdge, distance - RING_RADIUS));
 	}
 
-	/**
-	 * The item the player's line of sight passes through, or -1. Each item's clickable area is
-	 * its {@link Spot#hitSize} square.
-	 */
-	public static int lookedAt(final BlockState state, final BlockPos pos, final Vec3 eye, final Vec3 look, final double reach, final Container items) {
-		int best = -1;
-		double bestDistance = reach;
-		Spot[] spots = spots(state, pos, eye);
-		for (int slot = 0; slot < SLOTS && slot < items.getContainerSize(); slot++) {
-			if (items.getItem(slot).isEmpty()) {
-				continue;
-			}
-			Spot spot = spots[slot];
-			Vec3 front = Vec3.atLowerCornerOf(spot.front().getUnitVec3i());
-			double facingAmount = look.dot(front);
-			if (Math.abs(facingAmount) < 1.0E-6) {
-				continue;
-			}
-			double distance = spot.centre().subtract(eye).dot(front) / facingAmount;
-			if (distance < 0.0 || distance >= bestDistance) {
-				continue;
-			}
-			Vec3 fromCentre = eye.add(look.scale(distance)).subtract(spot.centre());
-			double half = spot.hitSize() / 2.0;
-			if (Math.abs(fromCentre.dot(Vec3.atLowerCornerOf(spot.right().getUnitVec3i()))) <= half
-				&& Math.abs(fromCentre.dot(Vec3.atLowerCornerOf(spot.up().getUnitVec3i()))) <= half) {
-				best = slot;
-				bestDistance = distance;
-			}
-		}
-		return best;
-	}
-
-	private static Vec3 along(final Direction direction, final double amount) {
-		return Vec3.atLowerCornerOf(direction.getUnitVec3i()).scale(amount);
-	}
-
-	/** {@code a} x {@code b}, as a direction: with a = up and b = front, the viewer's right. */
-	private static Direction cross(final Direction a, final Direction b) {
-		Vec3i c = a.getUnitVec3i().cross(b.getUnitVec3i());
-		return Direction.getNearest(c, Direction.EAST);
-	}
 }

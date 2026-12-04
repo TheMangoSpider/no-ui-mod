@@ -1,6 +1,9 @@
 package com.matheus.nouimod.client.render;
 
+import com.matheus.nouimod.chest.DispenserLayout;
 import com.matheus.nouimod.chest.HopperLayout;
+import com.matheus.nouimod.chest.SpotInteractions;
+import com.matheus.nouimod.chest.Spots;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -20,7 +23,7 @@ import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.entity.HopperBlockEntity;
+import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -30,11 +33,11 @@ import org.joml.Vector3f;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Draws a hopper's 5 items on whichever part of its bowl faces you (see {@link HopperLayout}).
- * The one you're looking at pops out, grows, and shows its count. Vanilla draws the hopper
- * itself as a normal block; this only adds the items.
+ * Draws a hopper's, dispenser's or dropper's items flat on whichever face points toward you
+ * (see {@link HopperLayout} and {@link DispenserLayout}). The one you're looking at pops out,
+ * grows, and shows its count. Vanilla draws these blocks as normal blocks; this only adds the items.
  */
-public class HopperItemsRenderer implements BlockEntityRenderer<HopperBlockEntity, HopperItemsRenderer.State> {
+public class SpotItemsRenderer<T extends RandomizableContainerBlockEntity> implements BlockEntityRenderer<T, SpotItemsRenderer.State> {
 	/** One texture pixel, in blocks. */
 	private static final float PX = 1.0F / 16.0F;
 	/** The looked-at item grows by this much and pops out of the surface. */
@@ -42,9 +45,10 @@ public class HopperItemsRenderer implements BlockEntityRenderer<HopperBlockEntit
 	private static final float HOVERED_OUT = 1.0F * PX;
 
 	public static class State extends BlockEntityRenderState {
-		public final ItemStackRenderState[] items = new ItemStackRenderState[HopperLayout.SLOTS];
-		public final int[] counts = new int[HopperLayout.SLOTS];
-		public HopperLayout.Spot @Nullable [] spots;
+		/** Room for the most slots any of these has (a dispenser's 9). */
+		public final ItemStackRenderState[] items = new ItemStackRenderState[DispenserLayout.SLOTS];
+		public final int[] counts = new int[DispenserLayout.SLOTS];
+		public Spots.Spot @Nullable [] spots;
 		public int hoveredSlot = -1;
 
 		public State() {
@@ -56,10 +60,12 @@ public class HopperItemsRenderer implements BlockEntityRenderer<HopperBlockEntit
 
 	private final ItemModelResolver itemModelResolver;
 	private final Font font;
+	private final SpotInteractions.Layout layout;
 
-	public HopperItemsRenderer(final BlockEntityRendererProvider.Context context) {
+	public SpotItemsRenderer(final BlockEntityRendererProvider.Context context, final SpotInteractions.Layout layout) {
 		this.itemModelResolver = context.itemModelResolver();
 		this.font = context.font();
+		this.layout = layout;
 	}
 
 	@Override
@@ -69,36 +75,33 @@ public class HopperItemsRenderer implements BlockEntityRenderer<HopperBlockEntit
 
 	@Override
 	public void extractRenderState(
-		final HopperBlockEntity hopper, final State state, final float partialTicks, final Vec3 cameraPosition,
+		final T container, final State state, final float partialTicks, final Vec3 cameraPosition,
 		final ModelFeatureRenderer.@Nullable CrumblingOverlay breakProgress
 	) {
-		BlockEntityRenderer.super.extractRenderState(hopper, state, partialTicks, cameraPosition, breakProgress);
-		Level level = hopper.getLevel();
+		BlockEntityRenderer.super.extractRenderState(container, state, partialTicks, cameraPosition, breakProgress);
+		Level level = container.getLevel();
 		LocalPlayer player = Minecraft.getInstance().player;
 		state.spots = null;
 		state.hoveredSlot = -1;
-		if (level == null || player == null || hopper.isEmpty()) {
+		if (level == null || player == null || container.isEmpty()) {
 			return;
 		}
-		BlockPos pos = hopper.getBlockPos();
+		BlockPos pos = container.getBlockPos();
 		Vec3 eye = player.getEyePosition(partialTicks);
-		state.spots = HopperLayout.spots(hopper.getBlockState(), pos, eye);
-		// Light on the side the items are on (the hopper itself would be dark inside).
-		Direction toward = HopperLayout.facingViewer(pos, eye);
-		state.lightCoords = LightCoordsUtil.getLightCoords(level, toward == Direction.UP ? pos : pos.relative(toward));
+		state.spots = this.layout.spots(container.getBlockState(), pos, eye);
+		// Light on the side the items are on (the block itself would be dark inside).
+		state.lightCoords = LightCoordsUtil.getLightCoords(level, pos.relative(state.spots[0].front()));
 
 		int seed = (int) pos.asLong();
-		for (int slot = 0; slot < HopperLayout.SLOTS; slot++) {
-			ItemStack stack = hopper.getItem(slot);
+		for (int slot = 0; slot < state.spots.length; slot++) {
+			ItemStack stack = container.getItem(slot);
 			this.itemModelResolver.updateForTopItem(state.items[slot], stack, ItemDisplayContext.FIXED, level, null, seed + slot);
 			state.counts[slot] = stack.getCount();
 		}
 
 		HitResult hit = Minecraft.getInstance().hitResult;
 		if (hit instanceof BlockHitResult blockHit && hit.getType() == HitResult.Type.BLOCK && blockHit.getBlockPos().equals(pos)) {
-			state.hoveredSlot = HopperLayout.lookedAt(
-				hopper.getBlockState(), pos, eye, player.getViewVector(partialTicks), player.blockInteractionRange() + 1.0, hopper
-			);
+			state.hoveredSlot = Spots.lookedAt(state.spots, eye, player.getViewVector(partialTicks), player.blockInteractionRange() + 1.0, container);
 		}
 	}
 
@@ -108,12 +111,12 @@ public class HopperItemsRenderer implements BlockEntityRenderer<HopperBlockEntit
 			return;
 		}
 		Vec3 corner = Vec3.atLowerCornerOf(state.blockPos);
-		for (int slot = 0; slot < HopperLayout.SLOTS; slot++) {
+		for (int slot = 0; slot < state.spots.length; slot++) {
 			ItemStackRenderState item = state.items[slot];
 			if (item.isEmpty()) {
 				continue;
 			}
-			HopperLayout.Spot spot = state.spots[slot];
+			Spots.Spot spot = state.spots[slot];
 			boolean hovered = slot == state.hoveredSlot;
 			float size = spot.size() + (hovered ? HOVERED_GROWTH : 0.0F);
 			Vec3 at = spot.centre().subtract(corner);

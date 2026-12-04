@@ -1,6 +1,7 @@
 package com.matheus.nouimod.mixin;
 
-import com.matheus.nouimod.chest.HopperInteractions;
+import com.matheus.nouimod.chest.HopperLayout;
+import com.matheus.nouimod.chest.SpotInteractions;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -16,7 +17,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/** Hoppers show their items on the bowl and take clicks instead of opening a screen. See {@link HopperInteractions}. */
+/** Hoppers show their items on the bowl and take clicks instead of opening a screen. See {@link SpotInteractions}. */
 @Mixin(HopperBlock.class)
 public abstract class HopperBlockMixin extends BaseEntityBlock {
 	protected HopperBlockMixin(final Properties properties) {
@@ -29,7 +30,7 @@ public abstract class HopperBlockMixin extends BaseEntityBlock {
 		final BlockState state, final Level level, final BlockPos pos, final Player player, final BlockHitResult hitResult,
 		final CallbackInfoReturnable<InteractionResult> cir
 	) {
-		cir.setReturnValue(HopperInteractions.useWithoutItem(state, level, pos, player));
+		cir.setReturnValue(SpotInteractions.useWithoutItem(state, level, pos, player, HopperLayout::spots));
 	}
 
 	/** Vanilla hoppers don't handle clicks with an item at all; we add it to put items in. */
@@ -38,6 +39,6 @@ public abstract class HopperBlockMixin extends BaseEntityBlock {
 		final ItemStack itemStack, final BlockState state, final Level level, final BlockPos pos, final Player player,
 		final InteractionHand hand, final BlockHitResult hitResult
 	) {
-		return HopperInteractions.useItemOn(itemStack, level, pos, player);
+		return SpotInteractions.useItemOn(itemStack, level, pos, player);
 	}
 }
