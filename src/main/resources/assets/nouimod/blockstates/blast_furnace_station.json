@@ -1,0 +1,110 @@
+{
+  "variants": {
+    "lit=false,orientation=down_east": {
+      "model": "minecraft:block/blast_furnace",
+      "x": 90,
+      "y": 90
+    },
+    "lit=true,orientation=down_east": {
+      "model": "minecraft:block/blast_furnace_on",
+      "x": 90,
+      "y": 90
+    },
+    "lit=false,orientation=down_north": {
+      "model": "minecraft:block/blast_furnace",
+      "x": 90
+    },
+    "lit=true,orientation=down_north": {
+      "model": "minecraft:block/blast_furnace_on",
+      "x": 90
+    },
+    "lit=false,orientation=down_south": {
+      "model": "minecraft:block/blast_furnace",
+      "x": 90,
+      "y": 180
+    },
+    "lit=true,orientation=down_south": {
+      "model": "minecraft:block/blast_furnace_on",
+      "x": 90,
+      "y": 180
+    },
+    "lit=false,orientation=down_west": {
+      "model": "minecraft:block/blast_furnace",
+      "x": 90,
+      "y": 270
+    },
+    "lit=true,orientation=down_west": {
+      "model": "minecraft:block/blast_furnace_on",
+      "x": 90,
+      "y": 270
+    },
+    "lit=false,orientation=east_up": {
+      "model": "minecraft:block/blast_furnace",
+      "y": 90
+    },
+    "lit=true,orientation=east_up": {
+      "model": "minecraft:block/blast_furnace_on",
+      "y": 90
+    },
+    "lit=false,orientation=north_up": {
+      "model": "minecraft:block/blast_furnace"
+    },
+    "lit=true,orientation=north_up": {
+      "model": "minecraft:block/blast_furnace_on"
+    },
+    "lit=false,orientation=south_up": {
+      "model": "minecraft:block/blast_furnace",
+      "y": 180
+    },
+    "lit=true,orientation=south_up": {
+      "model": "minecraft:block/blast_furnace_on",
+      "y": 180
+    },
+    "lit=false,orientation=west_up": {
+      "model": "minecraft:block/blast_furnace",
+      "y": 270
+    },
+    "lit=true,orientation=west_up": {
+      "model": "minecraft:block/blast_furnace_on",
+      "y": 270
+    },
+    "lit=false,orientation=up_east": {
+      "model": "minecraft:block/blast_furnace",
+      "x": 270,
+      "y": 270
+    },
+    "lit=true,orientation=up_east": {
+      "model": "minecraft:block/blast_furnace_on",
+      "x": 270,
+      "y": 270
+    },
+    "lit=false,orientation=up_north": {
+      "model": "minecraft:block/blast_furnace",
+      "x": 270,
+      "y": 180
+    },
+    "lit=true,orientation=up_north": {
+      "model": "minecraft:block/blast_furnace_on",
+      "x": 270,
+      "y": 180
+    },
+    "lit=false,orientation=up_south": {
+      "model": "minecraft:block/blast_furnace",
+      "x": 270
+    },
+    "lit=true,orientation=up_south": {
+      "model": "minecraft:block/blast_furnace_on",
+      "x": 270
+    },
+    "lit=false,orientation=up_west": {
+      "model": "minecraft:block/blast_furnace",
+      "x": 270,
+      "y": 90
+    },
+    "lit=true,orientation=up_west": {
+      "model": "minecraft:block/blast_furnace_on",
+      "x": 270,
+      "y": 90
+    }
+  }
+}

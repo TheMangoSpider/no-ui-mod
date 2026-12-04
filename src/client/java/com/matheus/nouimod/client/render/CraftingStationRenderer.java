@@ -7,6 +7,7 @@ import com.matheus.nouimod.client.render.CraftingStationRenderState.PreviewKind;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.animal.equine.HorseModel;
 import net.minecraft.client.model.geom.ModelLayers;
@@ -56,6 +57,7 @@ public class CraftingStationRenderer implements BlockEntityRenderer<CraftingStat
 	private static final int HIGHLIGHT_COLOR = 0x50FFFFFF;
 
 	private final ItemModelResolver itemModelResolver;
+	private final Font font;
 	private final EquipmentAssetManager equipmentAssets;
 	private final EquipmentLayerRenderer equipmentRenderer;
 
@@ -68,6 +70,7 @@ public class CraftingStationRenderer implements BlockEntityRenderer<CraftingStat
 
 	public CraftingStationRenderer(final BlockEntityRendererProvider.Context context) {
 		this.itemModelResolver = context.itemModelResolver();
+		this.font = context.font();
 		this.equipmentAssets = ((EntityRenderDispatcherAccessor) context.entityRenderer()).nouimod$getEquipmentAssets();
 		this.equipmentRenderer = new EquipmentLayerRenderer(this.equipmentAssets, Minecraft.getInstance().getPalettedTextureManager());
 		this.armorModels = ArmorModelSet.bake(ModelLayers.PLAYER_ARMOR, context.entityModelSet(), HumanoidModel::new);
@@ -105,7 +108,9 @@ public class CraftingStationRenderer implements BlockEntityRenderer<CraftingStat
 			state.cells.add(new ItemStackRenderState());
 		}
 		for (int slot = 0; slot < state.cells.size(); slot++) {
-			this.itemModelResolver.updateForTopItem(state.cells.get(slot), station.getItem(slot), ItemDisplayContext.FIXED, level, null, seed + slot);
+			ItemStack stack = station.getItem(slot);
+			this.itemModelResolver.updateForTopItem(state.cells.get(slot), stack, ItemDisplayContext.FIXED, level, null, seed + slot);
+			state.counts[slot] = stack.getCount();
 		}
 
 		// Which cell is the crosshair on? Only the local player's view matters here.
@@ -210,8 +215,14 @@ public class CraftingStationRenderer implements BlockEntityRenderer<CraftingStat
 			poseStack.translate(centre[0], 1.0F + PX / 4.0F, centre[1]);
 			poseStack.rotateDegrees(Axis.YP, 180.0F - back.toYRot()); // top of the sprite points away from the player
 			poseStack.rotateDegrees(Axis.XP, -90.0F);                  // lay it flat, face up
+			poseStack.pushPose();
 			poseStack.scale(CELL_ITEM_SCALE, CELL_ITEM_SCALE, CELL_ITEM_SCALE);
 			item.submit(poseStack, collector, state.lightCoords, OverlayTexture.NO_OVERLAY, 0);
+			poseStack.popPose();
+
+			if (state.counts[slot] > 1) {
+				ItemCountText.submit(poseStack, collector, this.font, item, state.counts[slot], CELL_ITEM_SCALE, state.lightCoords);
+			}
 			poseStack.popPose();
 		}
 	}

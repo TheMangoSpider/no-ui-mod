@@ -30,6 +30,8 @@ public class CraftingStationRenderState extends BlockEntityRenderState {
 	public Direction facing = Direction.NORTH;
 	/** The 9 grid cells, row by row. */
 	public final List<ItemStackRenderState> cells = new ArrayList<>();
+	/** How many items are in each cell; the number is shown when it's more than 1. */
+	public final int[] counts = new int[9];
 	/** The cell the player is looking at (0-8), or -1. */
 	public int hoveredCell = -1;
 	/** Game time in ticks, including the fraction of the current tick, for the bob and spin. */

@@ -1,6 +1,7 @@
 package com.matheus.nouimod.client;
 
 import com.matheus.nouimod.client.render.CraftingStationRenderer;
+import com.matheus.nouimod.client.render.FurnaceStationRenderer;
 import com.matheus.nouimod.registry.ModBlocks;
 import net.fabricmc.api.ClientModInitializer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderers;
@@ -10,5 +11,7 @@ public class NoUiModClient implements ClientModInitializer {
 	public void onInitializeClient() {
 		// Draws the grid items and the result hologram on every crafting station.
 		BlockEntityRenderers.register(ModBlocks.CRAFTING_STATION_ENTITY, CraftingStationRenderer::new);
+		// Draws the input, fuel and result on the front of every furnace station.
+		BlockEntityRenderers.register(ModBlocks.FURNACE_STATION_ENTITY, FurnaceStationRenderer::new);
 	}
 }

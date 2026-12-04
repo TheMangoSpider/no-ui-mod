@@ -1,3 +1,6 @@
 {
-  "block.nouimod.crafting_station": "Crafting Station"
+  "block.nouimod.crafting_station": "Crafting Station",
+  "block.nouimod.furnace_station": "Furnace Station",
+  "block.nouimod.blast_furnace_station": "Blast Furnace Station",
+  "block.nouimod.smoker_station": "Smoker Station"
 }

@@ -3,6 +3,8 @@ package com.matheus.nouimod.registry;
 import com.matheus.nouimod.NoUiMod;
 import com.matheus.nouimod.block.CraftingStationBlock;
 import com.matheus.nouimod.block.entity.CraftingStationBlockEntity;
+import com.matheus.nouimod.block.FurnaceStationBlock;
+import com.matheus.nouimod.block.entity.FurnaceStationBlockEntity;
 import java.util.Set;
 import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
 import net.minecraft.core.Registry;
@@ -17,6 +19,7 @@ import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.MapColor;
 
 /** Registers the mod's blocks, their items and their block entity types. */
@@ -51,12 +54,49 @@ public final class ModBlocks {
 		new BlockEntityType<>(CraftingStationBlockEntity::new, Set.of(CRAFTING_STATION))
 	);
 
+	public static final FurnaceStationBlock FURNACE_STATION = registerFurnaceStation("furnace_station", FurnaceStationBlock.Kind.FURNACE);
+	public static final FurnaceStationBlock BLAST_FURNACE_STATION = registerFurnaceStation("blast_furnace_station", FurnaceStationBlock.Kind.BLAST_FURNACE);
+	public static final FurnaceStationBlock SMOKER_STATION = registerFurnaceStation("smoker_station", FurnaceStationBlock.Kind.SMOKER);
+
+	public static final Item FURNACE_STATION_ITEM = registerBlockItem("furnace_station", FURNACE_STATION);
+	public static final Item BLAST_FURNACE_STATION_ITEM = registerBlockItem("blast_furnace_station", BLAST_FURNACE_STATION);
+	public static final Item SMOKER_STATION_ITEM = registerBlockItem("smoker_station", SMOKER_STATION);
+
+	/** One block entity type for all three: they only differ in their block's {@link FurnaceStationBlock.Kind}. */
+	public static final BlockEntityType<FurnaceStationBlockEntity> FURNACE_STATION_ENTITY = Registry.register(
+		BuiltInRegistries.BLOCK_ENTITY_TYPE,
+		NoUiMod.id("furnace_station"),
+		new BlockEntityType<>(FurnaceStationBlockEntity::new, Set.of(FURNACE_STATION, BLAST_FURNACE_STATION, SMOKER_STATION))
+	);
+
+	/** Same feel as the vanilla furnace, blast furnace and smoker: stone, needs a pickaxe, glows while burning. */
+	private static FurnaceStationBlock registerFurnaceStation(final String name, final FurnaceStationBlock.Kind kind) {
+		ResourceKey<net.minecraft.world.level.block.Block> key = ResourceKey.create(Registries.BLOCK, NoUiMod.id(name));
+		return Registry.register(BuiltInRegistries.BLOCK, key, new FurnaceStationBlock(kind, BlockBehaviour.Properties.of()
+			.setId(key)
+			.mapColor(MapColor.STONE)
+			.instrument(NoteBlockInstrument.BASEDRUM)
+			.requiresCorrectToolForDrops()
+			.strength(3.5F)
+			.lightLevel((BlockState state) -> state.getValue(FurnaceStationBlock.LIT) ? 13 : 0)));
+	}
+
+	private static Item registerBlockItem(final String name, final net.minecraft.world.level.block.Block block) {
+		ResourceKey<Item> key = ResourceKey.create(Registries.ITEM, NoUiMod.id(name));
+		return Registry.register(BuiltInRegistries.ITEM, key, new BlockItem(block, new Item.Properties().setId(key).useBlockDescriptionPrefix()));
+	}
+
 	private ModBlocks() {
 	}
 
 	/** Called from the mod initializer; touching the class runs the registrations above. */
 	public static void init() {
 		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.FUNCTIONAL_BLOCKS)
-			.register(output -> output.insertAfter(Items.CRAFTING_TABLE, CRAFTING_STATION_ITEM));
+			.register(output -> {
+				output.insertAfter(Items.CRAFTING_TABLE, CRAFTING_STATION_ITEM);
+				output.insertAfter(Items.FURNACE, FURNACE_STATION_ITEM);
+				output.insertAfter(Items.BLAST_FURNACE, BLAST_FURNACE_STATION_ITEM);
+				output.insertAfter(Items.SMOKER, SMOKER_STATION_ITEM);
+			});
 	}
 }

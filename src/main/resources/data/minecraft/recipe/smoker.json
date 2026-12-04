@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "#": "#minecraft:logs",
+    "X": [
+      "minecraft:furnace",
+      "nouimod:furnace_station"
+    ]
+  },
+  "pattern": [
+    " # ",
+    "#X#",
+    " # "
+  ],
+  "result": {
+    "id": "nouimod:smoker_station"
+  }
+}
