@@ -1,10 +1,12 @@
 package com.matheus.nouimod.client;
 
+import com.matheus.nouimod.client.render.CrafterItemsRenderer;
 import com.matheus.nouimod.client.render.CraftingStationRenderer;
 import com.matheus.nouimod.client.render.FurnaceStationRenderer;
 import com.matheus.nouimod.registry.ModBlocks;
 import net.fabricmc.api.ClientModInitializer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderers;
+import net.minecraft.world.level.block.entity.BlockEntityTypes;
 
 public class NoUiModClient implements ClientModInitializer {
 	@Override
@@ -13,5 +15,7 @@ public class NoUiModClient implements ClientModInitializer {
 		BlockEntityRenderers.register(ModBlocks.CRAFTING_STATION_ENTITY, CraftingStationRenderer::new);
 		// Draws the input, fuel and result on the front of every furnace station.
 		BlockEntityRenderers.register(ModBlocks.FURNACE_STATION_ENTITY, FurnaceStationRenderer::new);
+		// Crafters' grids, locked cells and result holograms. (Vanilla has no renderer for crafters.)
+		BlockEntityRenderers.register(BlockEntityTypes.CRAFTER, CrafterItemsRenderer::new);
 	}
 }
