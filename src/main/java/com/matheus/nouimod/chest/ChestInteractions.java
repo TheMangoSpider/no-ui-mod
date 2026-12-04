@@ -17,16 +17,19 @@ import net.minecraft.world.entity.monster.piglin.PiglinAi;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.BarrelBlock;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.TrappedChestBlock;
+import net.minecraft.world.level.block.entity.BarrelBlockEntity;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * What clicking a chest or ender chest does, instead of opening its screen. Called from the
- * chest mixins.
+ * What clicking a chest, ender chest or barrel does, instead of opening its screen. Called
+ * from the mixins. "Lid" below means a barrel's open end too.
  * <ul>
  *   <li>Closed lid: any right-click opens it.</li>
  *   <li>Open lid, empty hand, looking at an item: take that stack.</li>
@@ -35,8 +38,8 @@ import net.minecraft.world.phys.Vec3;
  *   <li>Open lid, empty hand, clicking the outside of the chest, or sneaking: close it.</li>
  *   <li>Open lid, holding something: put the stack in, filling from the back row.</li>
  * </ul>
- * A normal chest keeps its items in its block entity (or both, for a double chest); an ender
- * chest uses the clicking player's own ender chest inventory.
+ * A normal chest or barrel keeps its items in its block entity (or both, for a double chest);
+ * an ender chest uses the clicking player's own ender chest inventory.
  */
 public final class ChestInteractions {
 	private ChestInteractions() {
@@ -47,7 +50,7 @@ public final class ChestInteractions {
 	public static InteractionResult useChestWithoutItem(
 		final ChestBlock block, final BlockState state, final Level level, final BlockPos pos, final Player player, final Stat<Identifier> openStat
 	) {
-		return useWithoutItem(state, level, pos, player, chestContents(level), isChestBlocked(level, pos, state), (serverLevel, open) -> {
+		return useWithoutItem(state, level, pos, player, isLidOpen(level, pos), chestContents(level), isChestBlocked(level, pos, state), (serverLevel, open) -> {
 			BlockPos[] halves = ChestLayout.halves(pos, state);
 			for (BlockPos half : halves) {
 				if (level.getBlockEntity(half) instanceof ChestBlockEntity chest && chest instanceof NoUiChest lid) {
@@ -70,7 +73,7 @@ public final class ChestInteractions {
 	}
 
 	public static InteractionResult useChestItemOn(final ItemStack stack, final BlockState state, final Level level, final BlockPos pos, final Player player) {
-		return useItemOn(stack, state, level, pos, player, chestContents(level));
+		return useItemOn(stack, state, level, pos, player, isLidOpen(level, pos), chestContents(level));
 	}
 
 	private static ChestLayout.Contents chestContents(final Level level) {
@@ -91,7 +94,7 @@ public final class ChestInteractions {
 	public static InteractionResult useEnderWithoutItem(final BlockState state, final Level level, final BlockPos pos, final Player player) {
 		// Like vanilla: a solid block on top keeps it shut.
 		boolean blocked = level.getBlockState(pos.above()).isRedstoneConductor(level, pos.above());
-		return useWithoutItem(state, level, pos, player, enderContents(player), blocked, (serverLevel, open) -> {
+		return useWithoutItem(state, level, pos, player, isLidOpen(level, pos), enderContents(player), blocked, (serverLevel, open) -> {
 			if (level.getBlockEntity(pos) instanceof NoUiChest lid) {
 				lid.nouimod$setLidOpen(open);
 			}
@@ -103,7 +106,7 @@ public final class ChestInteractions {
 	}
 
 	public static InteractionResult useEnderItemOn(final ItemStack stack, final BlockState state, final Level level, final BlockPos pos, final Player player) {
-		return useItemOn(stack, state, level, pos, player, enderContents(player));
+		return useItemOn(stack, state, level, pos, player, isLidOpen(level, pos), enderContents(player));
 	}
 
 	/** Every ender chest shows the player's own items. */
@@ -111,7 +114,40 @@ public final class ChestInteractions {
 		return half -> player.getEnderChestInventory();
 	}
 
+	// ---- Barrels -----------------------------------------------------------------------------------
+
+	/** A barrel's own "open" property (which shows the open-end texture) is its lid. */
+	public static InteractionResult useBarrelWithoutItem(final BlockState state, final Level level, final BlockPos pos, final Player player) {
+		return useWithoutItem(state, level, pos, player, state.getValue(BarrelBlock.OPEN), barrelContents(level), false, (serverLevel, open) -> {
+			if (open && level.getBlockEntity(pos) instanceof BarrelBlockEntity barrel) {
+				barrel.unpackLootTable(player); // loot barrels fill the first time they're opened
+			}
+			serverLevel.setBlock(pos, state.setValue(BarrelBlock.OPEN, open), Block.UPDATE_ALL);
+			// Vanilla plays it from just in front of the open end.
+			Vec3 at = Vec3.atCenterOf(pos).add(Vec3.atLowerCornerOf(state.getValue(BarrelBlock.FACING).getUnitVec3i()).scale(0.5));
+			serverLevel.playSound(
+				null, at.x, at.y, at.z, open ? SoundEvents.BARREL_OPEN : SoundEvents.BARREL_CLOSE, SoundSource.BLOCKS,
+				0.5F, serverLevel.getRandom().nextFloat() * 0.1F + 0.9F
+			);
+			if (open) {
+				player.awardStat(Stats.OPEN_BARREL);
+			}
+		});
+	}
+
+	public static InteractionResult useBarrelItemOn(final ItemStack stack, final BlockState state, final Level level, final BlockPos pos, final Player player) {
+		return useItemOn(stack, state, level, pos, player, state.getValue(BarrelBlock.OPEN), barrelContents(level));
+	}
+
+	private static ChestLayout.Contents barrelContents(final Level level) {
+		return half -> level.getBlockEntity(half) instanceof BarrelBlockEntity barrel ? barrel : null;
+	}
+
 	// ---- Shared -----------------------------------------------------------------------------------
+
+	private static boolean isLidOpen(final Level level, final BlockPos pos) {
+		return level.getBlockEntity(pos) instanceof NoUiChest lid && lid.nouimod$isLidOpen();
+	}
 
 	/** Opens or closes the lid (server only): the chest-specific part, after which we add the shared effects. */
 	@FunctionalInterface
@@ -120,13 +156,12 @@ public final class ChestInteractions {
 	}
 
 	private static InteractionResult useWithoutItem(
-		final BlockState state, final Level level, final BlockPos pos, final Player player, final ChestLayout.Contents contents,
+		final BlockState state, final Level level, final BlockPos pos, final Player player, final boolean open, final ChestLayout.Contents contents,
 		final boolean blocked, final LidChange lidChange
 	) {
-		if (!(level.getBlockEntity(pos) instanceof NoUiChest lid)) {
+		if (contents.at(pos) == null) {
 			return InteractionResult.PASS;
 		}
-		boolean open = lid.nouimod$isLidOpen();
 		if (open && !player.isSecondaryUseActive()) {
 			Vec3 eye = player.getEyePosition();
 			Vec3 look = player.getViewVector(1.0F);
@@ -156,9 +191,10 @@ public final class ChestInteractions {
 	}
 
 	private static InteractionResult useItemOn(
-		final ItemStack stack, final BlockState state, final Level level, final BlockPos pos, final Player player, final ChestLayout.Contents contents
+		final ItemStack stack, final BlockState state, final Level level, final BlockPos pos, final Player player, final boolean open,
+		final ChestLayout.Contents contents
 	) {
-		if (stack.isEmpty() || !(level.getBlockEntity(pos) instanceof NoUiChest lid) || !lid.nouimod$isLidOpen()) {
+		if (stack.isEmpty() || !open) {
 			// Closed: open it, same as with an empty hand (vanilla also opens a chest whatever you hold).
 			return InteractionResult.TRY_WITH_EMPTY_HAND;
 		}

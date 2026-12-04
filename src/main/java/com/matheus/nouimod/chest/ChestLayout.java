@@ -2,8 +2,10 @@ package com.matheus.nouimod.chest;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.Vec3i;
 import net.minecraft.world.Container;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.BarrelBlock;
 import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -13,18 +15,21 @@ import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Where a chest's items stand while its lid is open, and which one the player is looking at.
- * Used by the server (to know which stack a click takes) and the client (to draw them), so
- * both always agree.
+ * Where an open chest's, ender chest's or barrel's items stand, and which one the player is
+ * looking at. Used by the server (to know which stack a click takes) and the client (to draw
+ * them), so both always agree.
  *
- * <p>The items stand upright on the dark square inside the chest, facing out of its front,
- * in 3 rows of 9 like cards in a box. Slot 0-8 is the back row, which fills first, so the box
- * looks fuller as it fills up. Back rows stand a little higher so they peek over the front
- * ones. In a double chest each half shows its own 27 slots, so together they make 3 rows of 18.
- * Ender chests work the same, showing the looking player's own ender chest items.
- *
- * <p>Positions are in a frame centred on the block: "across" toward the viewer's right,
- * "up", and "out" of the chest's front.
+ * <p>The items stand upright in 3 rows of 9 like cards in a box, facing the viewer. Slot 0-8 is
+ * the back row, which fills first, so the box looks fuller as it fills up. Back rows stand a
+ * little higher so they peek over the front ones.
+ * <ul>
+ *   <li>Chests: on the dark square inside, facing out of the front. In a double chest each half
+ *       shows its own 27 slots, so together they make 3 rows of 18. Ender chests are the same,
+ *       showing the looking player's own items.</li>
+ *   <li>Barrels: lying flat on the open end in a 6 by 5 grid, like the crafting station's
+ *       (27 slots fill 4 and a half rows, from the top left). On a sideways barrel the tops of
+ *       the items point up; on one facing up or down, north.</li>
+ * </ul>
  */
 public final class ChestLayout {
 	public static final int COLUMNS = 9;
@@ -39,9 +44,19 @@ public final class ChestLayout {
 	 */
 	private static final float HIT_PADDING = 0.7F * PX;
 
-	/** The top of the chest's base, where the items stand: 10 pixels up, i.e. 2 above the centre. */
-	private static final float FLOOR = 2.0F * PX;
-	/** How far each row stands out of the front: back, middle, front. The dark square spans -5 to 5. */
+	/** Where a chest's items stand: the top of its base, 10 pixels up, i.e. 2 above the centre. */
+	private static final float CHEST_FLOOR = 2.0F * PX;
+	/** Where a barrel's items stand: on its open end, the block's surface. */
+	private static final float BARREL_FLOOR = 8.0F * PX;
+	/** Half the width of the dark square inside a chest, where the items stand. */
+	private static final float HALF_WIDTH = 5.0F * PX;
+	/** Half the width of a barrel's end that the grid covers: all but a 1-pixel rim. */
+	private static final float BARREL_HALF_WIDTH = 7.0F * PX;
+	public static final int BARREL_COLUMNS = 6;
+	public static final int BARREL_ROWS = 5;
+	/** Barrel items are 2.2 pixels wide: as big as fits in a grid cell (2.3 by 2.8 pixels) without touching. */
+	private static final float BARREL_ITEM_SCALE = 2.2F * PX;
+	/** How far each row stands toward the viewer: back, middle, front. */
 	private static final float[] ROW_OUT = {-3.5F * PX, 0.0F, 3.5F * PX};
 	/** How much higher each row stands, so the back ones peek over the front ones. */
 	private static final float[] ROW_LIFT = {2.2F * PX, 1.1F * PX, 0.0F};
@@ -55,50 +70,84 @@ public final class ChestLayout {
 	private ChestLayout() {
 	}
 
-	/** Which way the front faces. Chests and ender chests share this property. */
-	public static Direction facing(final BlockState state) {
-		return state.getValue(BlockStateProperties.HORIZONTAL_FACING);
-	}
-
-	/** The viewer's right when looking at the chest's front. */
-	public static Direction right(final BlockState state) {
-		return facing(state).getCounterClockWise();
-	}
-
-	/** True for half of a double chest (ender chests are always single). */
-	private static boolean isDouble(final BlockState state) {
-		return state.hasProperty(ChestBlock.TYPE) && state.getValue(ChestBlock.TYPE) != ChestType.SINGLE;
-	}
-
 	/**
-	 * A slot's centre as {across, up, out}, in blocks from the middle of the block.
-	 * The dark square is 10 pixels wide (-5 to 5) on a single chest; on each half of a double
-	 * chest it runs 13 pixels, from its 2-pixel rim right up to the middle of the double chest.
+	 * Which way the items are arranged, around the middle of the block.
+	 *
+	 * @param right  across the rows, to the viewer's right
+	 * @param up     the way the items stand (their top points this way)
+	 * @param front  the way the items face, toward the viewer
+	 * @param floor  how far along {@code up} from the block's middle they stand
+	 * @param from   where the rows start across, in blocks from the middle
+	 * @param to     where the rows end across
+	 * @param flat   true when the items lie flat on a face in a grid (barrels) instead of standing
+	 *               in rows (chests); then {@code floor} is along {@code front}, and {@code up} is
+	 *               just which way the tops of the items point
+	 * @param itemScale   how wide each item is drawn, in blocks
+	 * @param hitPadding  how much bigger than the item its clickable square is, on every side
 	 */
-	public static float[] slotOffset(final BlockState state, final int slot) {
-		float from = -5.0F * PX;
-		float to = 5.0F * PX;
+	public record Frame(
+		Direction right, Direction up, Direction front, float floor, float from, float to, boolean flat, float itemScale, float hitPadding
+	) {
+		/** A point given as {across, up, out} from the block's middle, in the world. */
+		public Vec3 toWorld(final BlockPos pos, final double across, final double up, final double out) {
+			return Vec3.atCenterOf(pos)
+				.add(Vec3.atLowerCornerOf(this.right.getUnitVec3i()).scale(across))
+				.add(Vec3.atLowerCornerOf(this.up.getUnitVec3i()).scale(up))
+				.add(Vec3.atLowerCornerOf(this.front.getUnitVec3i()).scale(out));
+		}
+	}
+
+	/** The frame for one block, fixed by which way it faces. */
+	public static Frame frame(final BlockState state) {
+		if (state.getBlock() instanceof BarrelBlock) {
+			return barrelFrame(state.getValue(BarrelBlock.FACING));
+		}
+		Direction facing = state.getValue(BlockStateProperties.HORIZONTAL_FACING);
+		Direction right = facing.getCounterClockWise();
+		// On each half of a double chest the dark square runs 13 pixels, from its 2-pixel rim
+		// right up to the middle of the double chest.
+		float from = -HALF_WIDTH;
+		float to = HALF_WIDTH;
 		if (isDouble(state)) {
-			if (ChestBlock.getConnectedDirection(state) == right(state)) {
+			if (ChestBlock.getConnectedDirection(state) == right) {
 				to = 8.0F * PX;
 			} else {
 				from = -8.0F * PX;
 			}
 		}
-		int row = slot / COLUMNS;
-		int column = slot % COLUMNS;
-		float across = from + (column + 0.5F) * (to - from) / COLUMNS;
-		float up = FLOOR + ROW_LIFT[row] + ITEM_SCALE / 2.0F;
-		float out = ROW_OUT[row] + column * COLUMN_STAGGER;
-		return new float[] {across, up, out};
+		return new Frame(right, Direction.UP, facing, CHEST_FLOOR, from, to, false, ITEM_SCALE, HIT_PADDING);
 	}
 
-	/** A slot's centre in the world. */
-	public static Vec3 slotCentre(final BlockState state, final BlockPos pos, final int slot) {
-		float[] offset = slotOffset(state, slot);
-		Vec3 right = Vec3.atLowerCornerOf(right(state).getUnitVec3i());
-		Vec3 out = Vec3.atLowerCornerOf(facing(state).getUnitVec3i());
-		return Vec3.atCenterOf(pos).add(right.scale(offset[0])).add(0.0, offset[1], 0.0).add(out.scale(offset[2]));
+	/** Items lie flat on the barrel's open end, facing out of it. */
+	private static Frame barrelFrame(final Direction open) {
+		Direction up = open.getAxis() == Direction.Axis.Y ? Direction.NORTH : Direction.UP;
+		Vec3i right = up.getUnitVec3i().cross(open.getUnitVec3i());
+		// No hit padding: lookedAt makes the whole grid cell clickable instead.
+		return new Frame(
+			Direction.getNearest(right, Direction.EAST), up, open, BARREL_FLOOR, -BARREL_HALF_WIDTH, BARREL_HALF_WIDTH, true, BARREL_ITEM_SCALE, 0.0F
+		);
+	}
+
+	/** True for half of a double chest (ender chests and barrels are always single). */
+	private static boolean isDouble(final BlockState state) {
+		return state.hasProperty(ChestBlock.TYPE) && state.getValue(ChestBlock.TYPE) != ChestType.SINGLE;
+	}
+
+	/** A slot's centre as {across, up, out}, in blocks from the middle of the block. */
+	public static float[] slotOffset(final Frame frame, final int slot) {
+		if (frame.flat()) {
+			int row = slot / BARREL_COLUMNS;
+			int column = slot % BARREL_COLUMNS;
+			float across = frame.from() + (column + 0.5F) * (frame.to() - frame.from()) / BARREL_COLUMNS;
+			float up = BARREL_HALF_WIDTH - (row + 0.5F) * 2.0F * BARREL_HALF_WIDTH / BARREL_ROWS;
+			return new float[] {across, up, frame.floor() + PX / 32.0F}; // just off the face
+		}
+		int row = slot / COLUMNS;
+		int column = slot % COLUMNS;
+		float across = frame.from() + (column + 0.5F) * (frame.to() - frame.from()) / COLUMNS;
+		float up = frame.floor() + ROW_LIFT[row] + ITEM_SCALE / 2.0F;
+		float out = ROW_OUT[row] + column * COLUMN_STAGGER;
+		return new float[] {across, up, out};
 	}
 
 	/** A spot in a chest: which half, and which of its 27 slots. */
@@ -106,8 +155,8 @@ public final class ChestLayout {
 	}
 
 	/**
-	 * Where a chest's items are kept: the block entity for a normal chest, the player's own
-	 * inventory for an ender chest. Null if there's nothing there.
+	 * Where a chest's items are kept: the block entity for a normal chest or barrel, the
+	 * player's own inventory for an ender chest. Null if there's nothing there.
 	 */
 	@FunctionalInterface
 	public interface Contents {
@@ -115,25 +164,30 @@ public final class ChestLayout {
 	}
 
 	/**
-	 * The nearest non-empty item the player's line of sight passes through, in this chest and
+	 * The nearest non-empty item the player's line of sight passes through, in this block and
 	 * (for a double chest) its other half, or null. Items are treated as flat squares facing
-	 * out of the front, the way they're drawn, padded a little to be easy to hit.
+	 * the viewer, the way they're drawn, padded a little to be easy to hit.
 	 */
 	public static @Nullable Hit lookedAt(
 		final Level level, final BlockPos pos, final BlockState state, final Vec3 eye, final Vec3 look, final double reach, final Contents contents
 	) {
 		Hit best = null;
 		double bestDistance = reach;
-		double halfSize = ITEM_SCALE / 2.0 + HIT_PADDING;
 		for (BlockPos half : halves(pos, state)) {
 			BlockState halfState = level.getBlockState(half);
 			Container items = contents.at(half);
 			if (halfState.getBlock() != state.getBlock() || items == null) {
 				continue;
 			}
-			Vec3 right = Vec3.atLowerCornerOf(right(halfState).getUnitVec3i());
-			Vec3 out = Vec3.atLowerCornerOf(facing(halfState).getUnitVec3i());
-			double facingAmount = look.dot(out);
+			Frame frame = frame(halfState);
+			// A grid item's clickable area is its whole cell (cells don't overlap); a standing
+			// item's is the item plus padding.
+			double halfAcross = frame.flat() ? BARREL_HALF_WIDTH / BARREL_COLUMNS : frame.itemScale() / 2.0 + frame.hitPadding();
+			double halfUp = frame.flat() ? BARREL_HALF_WIDTH / BARREL_ROWS : frame.itemScale() / 2.0 + frame.hitPadding();
+			Vec3 right = Vec3.atLowerCornerOf(frame.right().getUnitVec3i());
+			Vec3 up = Vec3.atLowerCornerOf(frame.up().getUnitVec3i());
+			Vec3 front = Vec3.atLowerCornerOf(frame.front().getUnitVec3i());
+			double facingAmount = look.dot(front);
 			if (Math.abs(facingAmount) < 1.0E-6) {
 				continue; // looking exactly side-on: can't pass through any of them
 			}
@@ -141,13 +195,14 @@ public final class ChestLayout {
 				if (items.getItem(slot).isEmpty()) {
 					continue;
 				}
-				Vec3 centre = slotCentre(halfState, half, slot);
-				double distance = centre.subtract(eye).dot(out) / facingAmount;
+				float[] offset = slotOffset(frame, slot);
+				Vec3 centre = frame.toWorld(half, offset[0], offset[1], offset[2]);
+				double distance = centre.subtract(eye).dot(front) / facingAmount;
 				if (distance < 0.0 || distance >= bestDistance) {
 					continue;
 				}
 				Vec3 fromCentre = eye.add(look.scale(distance)).subtract(centre);
-				if (Math.abs(fromCentre.dot(right)) <= halfSize && Math.abs(fromCentre.y) <= halfSize) {
+				if (Math.abs(fromCentre.dot(right)) <= halfAcross && Math.abs(fromCentre.dot(up)) <= halfUp) {
 					best = new Hit(half, slot);
 					bestDistance = distance;
 				}
@@ -157,9 +212,9 @@ public final class ChestLayout {
 	}
 
 	/**
-	 * Whether the player's line of sight goes into the space where the items stand (above the
-	 * dark square, up to the top of the tallest row), in this chest or its other half. A click
-	 * there that misses every item does nothing, instead of closing the lid by accident.
+	 * Whether the player's line of sight goes into the space where the items stand (over the
+	 * dark square or hole, up to the top of the tallest row), in this block or its other half.
+	 * A click there that misses every item does nothing, instead of closing it by accident.
 	 */
 	public static boolean looksInside(final Level level, final BlockPos pos, final BlockState state, final Vec3 eye, final Vec3 look, final double reach) {
 		Vec3 end = eye.add(look.scale(reach));
@@ -168,22 +223,22 @@ public final class ChestLayout {
 			if (halfState.getBlock() != state.getBlock()) {
 				continue;
 			}
-			// The inside, as a box in world space. Its corners are the corners of the dark square
-			// (via slot positions, which already know where a double chest's square ends).
-			double inset = 5.0 * PX;
-			double bottom = half.getY() + 0.5 + FLOOR;
-			double top = bottom + ROW_LIFT[0] + ITEM_SCALE + HIT_PADDING;
-			Direction right = right(halfState);
-			Direction out = facing(halfState);
-			float[] first = slotOffset(halfState, 0);
-			float[] last = slotOffset(halfState, COLUMNS - 1);
-			double columnHalfGap = (last[0] - first[0]) / (COLUMNS - 1) / 2.0;
-			double fromAcross = first[0] - columnHalfGap;
-			double toAcross = last[0] + columnHalfGap;
-			Vec3 centre = Vec3.atCenterOf(half);
-			Vec3 cornerA = centre.add(Vec3.atLowerCornerOf(right.getUnitVec3i()).scale(fromAcross)).add(Vec3.atLowerCornerOf(out.getUnitVec3i()).scale(-inset));
-			Vec3 cornerB = centre.add(Vec3.atLowerCornerOf(right.getUnitVec3i()).scale(toAcross)).add(Vec3.atLowerCornerOf(out.getUnitVec3i()).scale(inset));
-			AABB inside = new AABB(cornerA.x, bottom, cornerA.z, cornerB.x, top, cornerB.z);
+			Frame frame = frame(halfState);
+			// The space is lined up with the world's axes, so two opposite corners make the box.
+			AABB inside;
+			if (frame.flat()) {
+				// A thin slab over the part of the barrel's end the grid covers.
+				inside = new AABB(
+					frame.toWorld(half, frame.from(), -BARREL_HALF_WIDTH, frame.floor()),
+					frame.toWorld(half, frame.to(), BARREL_HALF_WIDTH, frame.floor() + 2.0 * PX)
+				);
+			} else {
+				double top = frame.floor() + ROW_LIFT[0] + ITEM_SCALE + HIT_PADDING;
+				inside = new AABB(
+					frame.toWorld(half, frame.from(), frame.floor(), -HALF_WIDTH),
+					frame.toWorld(half, frame.to(), top, HALF_WIDTH)
+				);
+			}
 			if (inside.contains(eye) || inside.clip(eye, end).isPresent()) {
 				return true;
 			}
@@ -191,13 +246,14 @@ public final class ChestLayout {
 		return false;
 	}
 
-	/** This chest, plus its other half if it's a double chest. The left half (as seen from the front) comes first. */
+	/** This block, plus its other half if it's a double chest. The left half (as seen from the front) comes first. */
 	public static BlockPos[] halves(final BlockPos pos, final BlockState state) {
 		if (!isDouble(state)) {
 			return new BlockPos[] {pos};
 		}
 		BlockPos other = ChestBlock.getConnectedBlockPos(pos, state);
-		boolean otherIsOnRight = ChestBlock.getConnectedDirection(state) == right(state);
+		Direction right = state.getValue(BlockStateProperties.HORIZONTAL_FACING).getCounterClockWise();
+		boolean otherIsOnRight = ChestBlock.getConnectedDirection(state) == right;
 		return otherIsOnRight ? new BlockPos[] {pos, other} : new BlockPos[] {other, pos};
 	}
 }

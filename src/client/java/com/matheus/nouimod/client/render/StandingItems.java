@@ -1,0 +1,152 @@
+package com.matheus.nouimod.client.render;
+
+import com.matheus.nouimod.chest.ChestLayout;
+import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.item.ItemModelResolver;
+import net.minecraft.client.renderer.item.ItemStackRenderState;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.Container;
+import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+import org.joml.Matrix3f;
+import org.joml.Matrix4f;
+import org.joml.Vector3f;
+
+/**
+ * The items standing in an open chest, ender chest or barrel, laid out by {@link ChestLayout}.
+ * Part of each renderer's per-frame snapshot: filled in {@link #extract}, drawn in {@link #submit}.
+ * The one you're looking at lifts up, grows, and shows its count.
+ */
+public final class StandingItems {
+	/** One texture pixel, in blocks. */
+	private static final float PX = 1.0F / 16.0F;
+	/** The looked-at item: 5 pixels wide (big enough to read its count), lifted (if standing) and pulled forward. */
+	private static final float HOVERED_SCALE = 5.0F * PX;
+	private static final float HOVERED_LIFT = 3.0F * PX;
+	private static final float HOVERED_OUT = 1.0F * PX;
+	private static final int SLOTS = ChestLayout.COLUMNS * ChestLayout.ROWS;
+
+	public boolean show;
+	public ChestLayout.Frame frame = new ChestLayout.Frame(Direction.EAST, Direction.UP, Direction.SOUTH, 0.0F, 0.0F, 0.0F, false, 0.0F, 0.0F);
+	private final ItemStackRenderState[] items = new ItemStackRenderState[SLOTS];
+	private final int[] counts = new int[SLOTS];
+	private final float[][] offsets = new float[SLOTS][];
+	/** The slot the player is looking at, or -1. */
+	private int hoveredSlot = -1;
+
+	public StandingItems() {
+		for (int slot = 0; slot < SLOTS; slot++) {
+			this.items[slot] = new ItemStackRenderState();
+		}
+	}
+
+	/**
+	 * Copies what to draw out of the block.
+	 *
+	 * @param open      whether to show the items at all
+	 * @param items     where this block's items are
+	 * @param contents  where the items are for any block of the same kind (for a double chest's
+	 *                  other half), for working out which one the player is looking at
+	 */
+	public void extract(
+		final BlockEntity blockEntity, final boolean open, final Container items, final ChestLayout.Contents contents,
+		final ItemModelResolver resolver, final float partialTicks
+	) {
+		this.show = open;
+		this.hoveredSlot = -1;
+		if (!open) {
+			return; // no point resolving 27 item models for a closed one
+		}
+		Level level = blockEntity.getLevel();
+		BlockPos pos = blockEntity.getBlockPos();
+		BlockState blockState = blockEntity.getBlockState();
+		LocalPlayer player = Minecraft.getInstance().player;
+		Vec3 eye = player != null ? player.getEyePosition(partialTicks) : Vec3.atCenterOf(pos);
+		this.frame = ChestLayout.frame(blockState);
+
+		int seed = (int) pos.asLong();
+		for (int slot = 0; slot < SLOTS; slot++) {
+			ItemStack stack = slot < items.getContainerSize() ? items.getItem(slot) : ItemStack.EMPTY;
+			resolver.updateForTopItem(this.items[slot], stack, ItemDisplayContext.FIXED, level, null, seed + slot);
+			this.counts[slot] = stack.getCount();
+			this.offsets[slot] = ChestLayout.slotOffset(this.frame, slot);
+		}
+
+		// Which item is the player looking at? Same test the server uses to decide what a click takes.
+		HitResult hit = Minecraft.getInstance().hitResult;
+		if (player != null && level != null && hit instanceof BlockHitResult blockHit && hit.getType() == HitResult.Type.BLOCK
+			&& isThisBlock(blockHit.getBlockPos(), pos, blockState)) {
+			ChestLayout.Hit looked = ChestLayout.lookedAt(
+				level, pos, blockState, eye, player.getViewVector(partialTicks), player.blockInteractionRange() + 1.0, contents
+			);
+			if (looked != null && looked.pos().equals(pos)) {
+				this.hoveredSlot = looked.slot();
+			}
+		}
+	}
+
+	/** True for this block and, in a double chest, its other half. */
+	private static boolean isThisBlock(final BlockPos target, final BlockPos pos, final BlockState state) {
+		for (BlockPos half : ChestLayout.halves(pos, state)) {
+			if (half.equals(target)) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/** Draws the items. The pose must be at the block's corner, as renderers get it. */
+	public void submit(final PoseStack poseStack, final SubmitNodeCollector collector, final Font font, final int lightCoords) {
+		if (!this.show) {
+			return;
+		}
+		poseStack.pushPose();
+		// From here on: x = across to the viewer's right, y = the way the items stand,
+		// z = the way they face, origin at the block's middle.
+		poseStack.translate(0.5F, 0.5F, 0.5F);
+		poseStack.mulPose(new Matrix4f().set(new Matrix3f(unit(this.frame.right()), unit(this.frame.up()), unit(this.frame.front()))));
+
+		for (int slot = 0; slot < SLOTS; slot++) {
+			ItemStackRenderState item = this.items[slot];
+			if (item.isEmpty()) {
+				continue;
+			}
+			float[] offset = this.offsets[slot];
+			boolean hovered = slot == this.hoveredSlot;
+			float scale = hovered ? HOVERED_SCALE : this.frame.itemScale();
+			// Standing items lift up when looked at; flat ones (on a barrel) just pop out of the face.
+			float lift = hovered && !this.frame.flat() ? HOVERED_LIFT : 0.0F;
+			float out = hovered ? HOVERED_OUT : 0.0F;
+			if (this.frame.flat()) {
+				out += ItemCountText.frontDepth(item, scale); // rest block items on the face, not half inside it
+			}
+			poseStack.pushPose();
+			poseStack.translate(offset[0], offset[1] + lift, offset[2] + out);
+			poseStack.pushPose();
+			poseStack.scale(scale, scale, scale);
+			item.submit(poseStack, collector, lightCoords, OverlayTexture.NO_OVERLAY, 0);
+			poseStack.popPose();
+			if (hovered && this.counts[slot] > 1) {
+				ItemCountText.submit(poseStack, collector, font, item, this.counts[slot], scale, lightCoords);
+			}
+			poseStack.popPose();
+		}
+		poseStack.popPose();
+	}
+
+	private static Vector3f unit(final Direction direction) {
+		return new Vector3f(direction.getStepX(), direction.getStepY(), direction.getStepZ());
+	}
+}
