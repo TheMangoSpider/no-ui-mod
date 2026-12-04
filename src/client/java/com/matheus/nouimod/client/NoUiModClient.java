@@ -1,10 +1,14 @@
 package com.matheus.nouimod.client;
 
+import com.matheus.nouimod.client.render.CraftingStationRenderer;
+import com.matheus.nouimod.registry.ModBlocks;
 import net.fabricmc.api.ClientModInitializer;
+import net.minecraft.client.renderer.blockentity.BlockEntityRenderers;
 
 public class NoUiModClient implements ClientModInitializer {
 	@Override
 	public void onInitializeClient() {
-		// This entrypoint is suitable for setting up client-specific logic, such as rendering.
+		// Draws the grid items and the result hologram on every crafting station.
+		BlockEntityRenderers.register(ModBlocks.CRAFTING_STATION_ENTITY, CraftingStationRenderer::new);
 	}
 }

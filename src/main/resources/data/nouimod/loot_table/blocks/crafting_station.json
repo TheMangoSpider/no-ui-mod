@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "condition": { "type": "minecraft:survives_explosion" },
+      "entries": [ { "type": "minecraft:item", "name": "nouimod:crafting_station" } ],
+      "rolls": 1
+    }
+  ],
+  "random_sequence": "nouimod:blocks/crafting_station"
+}
