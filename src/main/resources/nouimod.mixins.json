@@ -10,7 +10,8 @@
 		"ExampleMixin",
 		"GrindstoneBlockMixin",
 		"PoiTypeMixin",
-		"PoiTypesInvoker"
+		"PoiTypesInvoker",
+		"StonecutterBlockMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

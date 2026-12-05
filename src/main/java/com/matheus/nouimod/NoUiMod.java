@@ -3,6 +3,7 @@ package com.matheus.nouimod;
 import com.matheus.nouimod.anvil.AnvilInteractions;
 import com.matheus.nouimod.registry.JobSites;
 import com.matheus.nouimod.registry.ModBlocks;
+import com.matheus.nouimod.stonecutter.StonecutterInteractions;
 import net.fabricmc.api.ModInitializer;
 
 import net.minecraft.resources.Identifier;
@@ -27,6 +28,7 @@ public class NoUiMod implements ModInitializer {
 		ModBlocks.init();
 		JobSites.init();
 		AnvilInteractions.init();
+		StonecutterInteractions.init();
 
 		LOGGER.info("No-UI Mod loaded!");
 	}
