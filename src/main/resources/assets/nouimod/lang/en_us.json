@@ -10,5 +10,8 @@
   "message.nouimod.anvil_not_enough_levels": "Not enough levels: this needs %s",
   "readout.nouimod.anvil_durability": "Durability +%s (%s/%s)",
   "readout.nouimod.anvil_uses": "Uses %s %s",
-  "readout.nouimod.anvil_dropped": "%s (won't apply)"
+  "readout.nouimod.anvil_dropped": "%s (won't apply)",
+  "readout.nouimod.enchant_level": "Lvl %s",
+  "readout.nouimod.enchant_xp": "%s XP",
+  "readout.nouimod.enchant_lapis": "%s Lapis"
 }

@@ -3,6 +3,7 @@ package com.matheus.nouimod.client;
 import com.matheus.nouimod.client.render.AnvilRenderer;
 import com.matheus.nouimod.client.render.CrafterItemsRenderer;
 import com.matheus.nouimod.client.render.CraftingStationRenderer;
+import com.matheus.nouimod.client.render.EnchantingTableRenderer;
 import com.matheus.nouimod.client.render.FurnaceStationRenderer;
 import com.matheus.nouimod.client.render.GrindstoneRenderer;
 import com.matheus.nouimod.client.render.SmithingStationRenderer;
@@ -27,6 +28,8 @@ public class NoUiModClient implements ClientModInitializer {
 		BlockEntityRenderers.register(ModBlocks.GRINDSTONE_ENTITY, GrindstoneRenderer::new);
 		// Stonecutters' stack on the blade and the arc of results to pick from.
 		BlockEntityRenderers.register(ModBlocks.STONECUTTER_ENTITY, StonecutterRenderer::new);
+		// Enchanting tables: vanilla's book, plus the item on it, the lapis and the offers readout.
+		BlockEntityRenderers.register(BlockEntityTypes.ENCHANTING_TABLE, EnchantingTableRenderer::new);
 		// Crafters' grids, locked cells and result holograms. (Vanilla has no renderer for crafters.)
 		BlockEntityRenderers.register(BlockEntityTypes.CRAFTER, CrafterItemsRenderer::new);
 	}

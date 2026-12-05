@@ -2,7 +2,9 @@ package com.matheus.nouimod.client.mixin;
 
 import com.matheus.nouimod.client.anvil.AnvilReadout;
 import com.matheus.nouimod.client.anvil.AnvilRenameScreen;
+import com.matheus.nouimod.client.enchanting.EnchantingReadout;
 import com.matheus.nouimod.client.stonecutter.StonecutterHolograms;
+import com.matheus.nouimod.enchanting.EnchantingInteractions;
 import com.matheus.nouimod.stonecutter.StonecutterInteractions;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
@@ -10,6 +12,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.component.SwingAnimation;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -19,11 +22,16 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * there, instead of using whatever is behind them:
  * <ul>
  *   <li>an anvil readout's name line starts typing a new name;</li>
- *   <li>a stonecutter's result hologram cuts one (sneaking: the whole stack).</li>
+ *   <li>a stonecutter's result hologram cuts one (sneaking: the whole stack);</li>
+ *   <li>an enchanting table's offer enchants the item on the book with it.</li>
  * </ul>
  */
 @Mixin(Minecraft.class)
 public abstract class MinecraftUseMixin {
+	/** Vanilla's wait between right-clicks while the button is held (4 ticks = 0.2 seconds). */
+	@Shadow
+	private int rightClickDelay;
+
 	@Inject(method = "startUseItem", at = @At("HEAD"), cancellable = true)
 	private void nouimod$useFloatingThings(final CallbackInfo ci) {
 		Minecraft minecraft = (Minecraft) (Object) this;
@@ -33,6 +41,15 @@ public abstract class MinecraftUseMixin {
 		BlockPos anvil = AnvilReadout.hoveredName();
 		if (anvil != null) {
 			minecraft.gui.setScreen(new AnvilRenameScreen(anvil, AnvilReadout.hoveredNameText()));
+			this.rightClickDelay = 4; // vanilla sets this first thing, but we cancel before it gets there
+			ci.cancel();
+			return;
+		}
+		BlockPos table = EnchantingReadout.hoveredPos();
+		if (table != null && !minecraft.player.isSpectator()) {
+			ClientPlayNetworking.send(new EnchantingInteractions.Enchant(table, EnchantingReadout.hoveredOption()));
+			minecraft.player.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT, false);
+			this.rightClickDelay = 4; // vanilla sets this first thing, but we cancel before it gets there
 			ci.cancel();
 			return;
 		}
@@ -40,6 +57,7 @@ public abstract class MinecraftUseMixin {
 		if (stonecutter != null && !minecraft.player.isSpectator()) {
 			ClientPlayNetworking.send(new StonecutterInteractions.Cut(stonecutter, StonecutterHolograms.hoveredIndex(), minecraft.player.isShiftKeyDown()));
 			minecraft.player.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT, false);
+			this.rightClickDelay = 4; // vanilla sets this first thing, but we cancel before it gets there
 			ci.cancel();
 		}
 	}
