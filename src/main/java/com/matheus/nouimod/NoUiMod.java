@@ -1,5 +1,7 @@
 package com.matheus.nouimod;
 
+import com.matheus.nouimod.config.ConfigSync;
+import com.matheus.nouimod.config.NoUiConfig;
 import com.matheus.nouimod.chest.EnderChestSync;
 import com.matheus.nouimod.chest.SlotTakes;
 import com.matheus.nouimod.chest.VehicleChests;
@@ -32,6 +34,9 @@ public class NoUiMod implements ModInitializer {
 		// However, some things (like resources) may still be uninitialized.
 		// Proceed with mild caution.
 
+		// Which machines are switched on (config/nouimod.json), and sending the server's to players.
+		NoUiConfig.load();
+		ConfigSync.init();
 		ModBlocks.init();
 		JobSites.init();
 		EnderChestSync.init();

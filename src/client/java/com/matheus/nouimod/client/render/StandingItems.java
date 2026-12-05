@@ -176,6 +176,7 @@ public final class StandingItems {
 			poseStack.translate(offset[0], offset[1] + lift, offset[2] + out);
 			poseStack.pushPose();
 			poseStack.scale(scale, scale, scale);
+			FacingItems.faceFront(poseStack);
 			item.submit(poseStack, collector, lightCoords, OverlayTexture.NO_OVERLAY, 0);
 			poseStack.popPose();
 			if (hovered && this.counts[slot] > 1) {

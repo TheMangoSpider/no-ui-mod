@@ -1,5 +1,7 @@
 package com.matheus.nouimod.mixin;
 
+import com.matheus.nouimod.config.Machine;
+import com.matheus.nouimod.config.SwitchedOff;
 import com.matheus.nouimod.enchanting.EnchantingInteractions;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.InteractionHand;
@@ -36,6 +38,12 @@ public abstract class EnchantingTableBlockMixin extends BaseEntityBlock {
 		final BlockState state, final Level level, final BlockPos pos, final Player player, final BlockHitResult hitResult,
 		final CallbackInfoReturnable<InteractionResult> cir
 	) {
+		if (SwitchedOff.off(Machine.ENCHANTING_TABLE)) {
+			if (SwitchedOff.giveBack(level, pos, player)) {
+				cir.setReturnValue(InteractionResult.SUCCESS);
+			}
+			return; // vanilla
+		}
 		cir.setReturnValue(EnchantingInteractions.useWithoutItem(level, pos, player));
 	}
 
@@ -45,6 +53,10 @@ public abstract class EnchantingTableBlockMixin extends BaseEntityBlock {
 		final ItemStack itemStack, final BlockState state, final Level level, final BlockPos pos, final Player player,
 		final InteractionHand hand, final BlockHitResult hitResult
 	) {
+		if (SwitchedOff.off(Machine.ENCHANTING_TABLE)) {
+			return SwitchedOff.giveBack(level, pos, player) ? InteractionResult.SUCCESS
+				: super.useItemOn(itemStack, state, level, pos, player, hand, hitResult);
+		}
 		return EnchantingInteractions.useItemOn(itemStack, level, pos, player);
 	}
 

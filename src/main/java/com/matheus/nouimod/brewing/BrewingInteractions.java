@@ -1,5 +1,8 @@
 package com.matheus.nouimod.brewing;
 
+import com.matheus.nouimod.config.Machine;
+import com.matheus.nouimod.config.NoUiConfig;
+import com.matheus.nouimod.config.SwitchedOff;
 import com.matheus.nouimod.NoUiMod;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -56,7 +59,7 @@ public final class BrewingInteractions {
 		PayloadTypeRegistry.serverboundPlay().register(Use.TYPE, Use.CODEC);
 		ServerPlayNetworking.registerGlobalReceiver(Use.TYPE, (payload, context) -> {
 			ServerPlayer player = context.player();
-			if (player.isSpectator() || !player.isWithinBlockInteractionRange(payload.pos(), 2.0)) {
+			if (SwitchedOff.off(Machine.BREWING_STAND) || player.isSpectator() || !player.isWithinBlockInteractionRange(payload.pos(), 2.0)) {
 				return;
 			}
 			if (player.level().getBlockEntity(payload.pos()) instanceof BrewingStandBlockEntity stand) {

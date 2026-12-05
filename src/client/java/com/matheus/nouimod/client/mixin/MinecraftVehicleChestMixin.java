@@ -1,5 +1,8 @@
 package com.matheus.nouimod.client.mixin;
 
+import com.matheus.nouimod.config.Machine;
+import com.matheus.nouimod.config.NoUiConfig;
+import net.minecraft.world.entity.vehicle.minecart.MinecartChest;
 import com.matheus.nouimod.chest.VehicleChests;
 import com.matheus.nouimod.client.vehicle.VehicleChestAim;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
@@ -32,10 +35,14 @@ public abstract class MinecraftVehicleChestMixin {
 			|| !minecraft.player.getMainHandItem().isEmpty()) {
 			return;
 		}
+		Machine machine = minecraft.level != null && minecraft.level.getEntity(aim.entityId()) instanceof MinecartChest ? Machine.CHEST_MINECART : Machine.CHEST_BOAT;
+		if (!NoUiConfig.on(machine)) {
+			return;
+		}
 		boolean sneaking = minecraft.player.isShiftKeyDown();
 		if (aim.slot() >= 0) {
-			// Sneaking takes every stack of that item.
-			ClientPlayNetworking.send(new VehicleChests.Take(aim.entityId(), aim.slot(), sneaking));
+			// Sneaking takes every stack of that item (if that's switched on).
+			ClientPlayNetworking.send(new VehicleChests.Take(aim.entityId(), aim.slot(), sneaking && NoUiConfig.on(Machine.SNEAK_TAKE_ALL)));
 			minecraft.player.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT, false);
 		} else if (!aim.inside() || sneaking) {
 			return; // clicking the outside, or sneaking: a normal click (closes it)

@@ -1,5 +1,8 @@
 package com.matheus.nouimod.chest;
 
+import com.matheus.nouimod.config.Machine;
+import com.matheus.nouimod.config.NoUiConfig;
+import com.matheus.nouimod.config.SwitchedOff;
 import com.matheus.nouimod.NoUiMod;
 import java.util.ArrayList;
 import java.util.List;
@@ -66,6 +69,18 @@ public final class SlotTakes {
 		if (player.isSpectator() || !player.isWithinBlockInteractionRange(pos, 2.0)) {
 			return;
 		}
+		Machine machine = switch (player.level().getBlockEntity(pos)) {
+			case EnderChestBlockEntity ignored -> Machine.ENDER_CHEST;
+			case ChestBlockEntity ignored -> Machine.CHEST;
+			case ShulkerBoxBlockEntity ignored -> Machine.SHULKER_BOX;
+			case BarrelBlockEntity ignored -> Machine.BARREL;
+			case HopperBlockEntity ignored -> Machine.HOPPER;
+			case DispenserBlockEntity ignored -> Machine.DISPENSER;
+			case null, default -> null;
+		};
+		if (machine == null || SwitchedOff.off(machine)) {
+			return;
+		}
 		ServerLevel level = player.level();
 		BlockState state = level.getBlockState(pos);
 		BlockEntity blockEntity = level.getBlockEntity(pos);
@@ -111,7 +126,7 @@ public final class SlotTakes {
 		if (slot < 0 || slot >= items.getContainerSize() || items.getItem(slot).isEmpty()) {
 			return;
 		}
-		if (payload.all()) {
+		if (payload.all() && NoUiConfig.on(Machine.SNEAK_TAKE_ALL)) {
 			ChestInteractions.takeAllLike(level, pos, group, items.getItem(slot), player);
 			return;
 		}

@@ -1,5 +1,7 @@
 package com.matheus.nouimod.mixin;
 
+import com.matheus.nouimod.config.Machine;
+import com.matheus.nouimod.config.SwitchedOff;
 import com.matheus.nouimod.stonecutter.StonecutterBlockEntity;
 import com.matheus.nouimod.stonecutter.StonecutterInteractions;
 import net.minecraft.core.BlockPos;
@@ -40,6 +42,12 @@ public abstract class StonecutterBlockMixin extends Block implements EntityBlock
 		final BlockState state, final Level level, final BlockPos pos, final Player player, final BlockHitResult hitResult,
 		final CallbackInfoReturnable<InteractionResult> cir
 	) {
+		if (SwitchedOff.off(Machine.STONECUTTER)) {
+			if (SwitchedOff.giveBack(level, pos, player)) {
+				cir.setReturnValue(InteractionResult.SUCCESS);
+			}
+			return; // vanilla
+		}
 		cir.setReturnValue(StonecutterInteractions.useWithoutItem(level, pos, player));
 	}
 
@@ -49,6 +57,10 @@ public abstract class StonecutterBlockMixin extends Block implements EntityBlock
 		final ItemStack itemStack, final BlockState state, final Level level, final BlockPos pos, final Player player,
 		final InteractionHand hand, final BlockHitResult hitResult
 	) {
+		if (SwitchedOff.off(Machine.STONECUTTER)) {
+			return SwitchedOff.giveBack(level, pos, player) ? InteractionResult.SUCCESS
+				: super.useItemOn(itemStack, state, level, pos, player, hand, hitResult);
+		}
 		return StonecutterInteractions.useItemOn(itemStack, level, pos, player);
 	}
 }

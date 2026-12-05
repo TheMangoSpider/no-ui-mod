@@ -1,5 +1,7 @@
 package com.matheus.nouimod.mixin;
 
+import com.matheus.nouimod.config.Machine;
+import com.matheus.nouimod.config.SwitchedOff;
 import com.matheus.nouimod.grindstone.GrindstoneBlockEntity;
 import com.matheus.nouimod.grindstone.GrindstoneInteractions;
 import net.minecraft.core.BlockPos;
@@ -40,6 +42,12 @@ public abstract class GrindstoneBlockMixin extends FaceAttachedHorizontalDirecti
 		final BlockState state, final Level level, final BlockPos pos, final Player player, final BlockHitResult hitResult,
 		final CallbackInfoReturnable<InteractionResult> cir
 	) {
+		if (SwitchedOff.off(Machine.GRINDSTONE)) {
+			if (SwitchedOff.giveBack(level, pos, player)) {
+				cir.setReturnValue(InteractionResult.SUCCESS);
+			}
+			return; // vanilla
+		}
 		cir.setReturnValue(GrindstoneInteractions.useWithoutItem(state, level, pos, player));
 	}
 
@@ -49,6 +57,10 @@ public abstract class GrindstoneBlockMixin extends FaceAttachedHorizontalDirecti
 		final ItemStack itemStack, final BlockState state, final Level level, final BlockPos pos, final Player player,
 		final InteractionHand hand, final BlockHitResult hitResult
 	) {
+		if (SwitchedOff.off(Machine.GRINDSTONE)) {
+			return SwitchedOff.giveBack(level, pos, player) ? InteractionResult.SUCCESS
+				: super.useItemOn(itemStack, state, level, pos, player, hand, hitResult);
+		}
 		return GrindstoneInteractions.useItemOn(itemStack, level, pos, player);
 	}
 }

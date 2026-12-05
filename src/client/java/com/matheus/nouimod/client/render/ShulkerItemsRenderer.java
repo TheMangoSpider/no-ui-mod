@@ -1,5 +1,7 @@
 package com.matheus.nouimod.client.render;
 
+import com.matheus.nouimod.config.Machine;
+import com.matheus.nouimod.config.NoUiConfig;
 import com.matheus.nouimod.chest.NoUiChest;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.gui.Font;
@@ -51,7 +53,7 @@ public class ShulkerItemsRenderer extends ShulkerBoxRenderer {
 		State state = (State) vanillaState;
 		Level level = shulker.getLevel();
 		// Shown while the lid is at least partly up (including while it comes down).
-		if (level == null || state.progress <= 0.0F) {
+		if (level == null || state.progress <= 0.0F || !NoUiConfig.on(Machine.SHULKER_BOX)) {
 			state.standing.show = false;
 			return;
 		}

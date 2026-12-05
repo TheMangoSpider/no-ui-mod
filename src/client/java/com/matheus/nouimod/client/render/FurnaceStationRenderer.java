@@ -110,6 +110,7 @@ public class FurnaceStationRenderer implements BlockEntityRenderer<FurnaceStatio
 			poseStack.translate(across(state.kind, slot), up(state.kind, slot), 0.5F + ItemCountText.frontDepth(item, ITEM_SCALE) + PX / 64.0F);
 			poseStack.pushPose();
 			poseStack.scale(ITEM_SCALE, ITEM_SCALE, ITEM_SCALE);
+			FacingItems.faceFront(poseStack);
 			item.submit(poseStack, collector, state.lightCoords, OverlayTexture.NO_OVERLAY, 0);
 			poseStack.popPose();
 			if (state.counts[slot] > 1) {

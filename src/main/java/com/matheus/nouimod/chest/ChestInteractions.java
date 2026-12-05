@@ -1,5 +1,8 @@
 package com.matheus.nouimod.chest;
 
+import com.matheus.nouimod.config.Machine;
+import com.matheus.nouimod.config.NoUiConfig;
+import com.matheus.nouimod.config.SwitchedOff;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
@@ -208,7 +211,7 @@ public final class ChestInteractions {
 			ChestLayout.Hit hit = ChestLayout.lookedAt(level, pos, state, eye, look, reach, contents);
 			if (hit != null) {
 				if (level instanceof ServerLevel serverLevel) {
-					if (player.isSecondaryUseActive()) {
+					if (player.isSecondaryUseActive() && NoUiConfig.on(Machine.SNEAK_TAKE_ALL)) {
 						takeAllLike(serverLevel, hit.pos(), allContainers(pos, state, contents), contents.at(hit.pos()).getItem(hit.slot()), player);
 					} else {
 						take(serverLevel, hit, contents.at(hit.pos()), player);

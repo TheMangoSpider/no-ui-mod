@@ -1,5 +1,7 @@
 package com.matheus.nouimod.client.render;
 
+import com.matheus.nouimod.config.Machine;
+import com.matheus.nouimod.config.NoUiConfig;
 import com.matheus.nouimod.chest.NoUiChest;
 import com.matheus.nouimod.client.ClientEnderChest;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -50,7 +52,8 @@ public class ChestItemsRenderer<T extends BlockEntity & LidBlockEntity> extends 
 		Container items = contentsOf(chest);
 		Level level = chest.getLevel();
 		// Shown while the lid is at least partly open (including while it swings shut).
-		boolean open = items != null && level != null && state.open > 0.0F;
+		Machine machine = chest instanceof EnderChestBlockEntity ? Machine.ENDER_CHEST : Machine.CHEST;
+		boolean open = items != null && level != null && state.open > 0.0F && NoUiConfig.on(machine);
 		if (!open) {
 			state.standing.show = false;
 			return;

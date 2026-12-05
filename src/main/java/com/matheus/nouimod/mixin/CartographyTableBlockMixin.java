@@ -1,5 +1,7 @@
 package com.matheus.nouimod.mixin;
 
+import com.matheus.nouimod.config.Machine;
+import com.matheus.nouimod.config.SwitchedOff;
 import com.matheus.nouimod.cartography.CartographyTableBlockEntity;
 import com.matheus.nouimod.registry.ModBlocks;
 import net.minecraft.core.BlockPos;
@@ -62,6 +64,12 @@ public abstract class CartographyTableBlockMixin extends Block implements Entity
 		final BlockState state, final Level level, final BlockPos pos, final Player player, final BlockHitResult hitResult,
 		final CallbackInfoReturnable<InteractionResult> cir
 	) {
+		if (SwitchedOff.off(Machine.CARTOGRAPHY_TABLE)) {
+			if (SwitchedOff.giveBack(level, pos, player)) {
+				cir.setReturnValue(InteractionResult.SUCCESS);
+			}
+			return; // vanilla
+		}
 		if (level instanceof ServerLevel serverLevel && level.getBlockEntity(pos) instanceof CartographyTableBlockEntity table) {
 			table.take(serverLevel, player);
 		}
@@ -74,6 +82,10 @@ public abstract class CartographyTableBlockMixin extends Block implements Entity
 		final ItemStack stack, final BlockState state, final Level level, final BlockPos pos, final Player player,
 		final InteractionHand hand, final BlockHitResult hitResult
 	) {
+		if (SwitchedOff.off(Machine.CARTOGRAPHY_TABLE)) {
+			return SwitchedOff.giveBack(level, pos, player) ? InteractionResult.SUCCESS
+				: super.useItemOn(stack, state, level, pos, player, hand, hitResult);
+		}
 		if (stack.isEmpty()) {
 			return InteractionResult.TRY_WITH_EMPTY_HAND;
 		}

@@ -1,5 +1,7 @@
 package com.matheus.nouimod.mixin;
 
+import com.matheus.nouimod.config.Machine;
+import com.matheus.nouimod.config.SwitchedOff;
 import com.matheus.nouimod.beacon.BeaconInteractions;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.InteractionHand;
@@ -29,6 +31,12 @@ public abstract class BeaconBlockMixin extends BaseEntityBlock {
 		final BlockState state, final Level level, final BlockPos pos, final Player player, final BlockHitResult hitResult,
 		final CallbackInfoReturnable<InteractionResult> cir
 	) {
+		if (SwitchedOff.off(Machine.BEACON)) {
+			if (SwitchedOff.giveBack(level, pos, player)) {
+				cir.setReturnValue(InteractionResult.SUCCESS);
+			}
+			return; // vanilla
+		}
 		cir.setReturnValue(BeaconInteractions.useWithoutItem(level, pos, player, hitResult));
 	}
 
@@ -38,6 +46,10 @@ public abstract class BeaconBlockMixin extends BaseEntityBlock {
 		final ItemStack itemStack, final BlockState state, final Level level, final BlockPos pos, final Player player,
 		final InteractionHand hand, final BlockHitResult hitResult
 	) {
+		if (SwitchedOff.off(Machine.BEACON)) {
+			return SwitchedOff.giveBack(level, pos, player) ? InteractionResult.SUCCESS
+				: super.useItemOn(itemStack, state, level, pos, player, hand, hitResult);
+		}
 		return BeaconInteractions.useItemOn(itemStack, level, pos, player);
 	}
 }

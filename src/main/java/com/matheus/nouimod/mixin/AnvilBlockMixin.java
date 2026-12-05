@@ -1,5 +1,7 @@
 package com.matheus.nouimod.mixin;
 
+import com.matheus.nouimod.config.Machine;
+import com.matheus.nouimod.config.SwitchedOff;
 import com.matheus.nouimod.anvil.AnvilBlockEntity;
 import com.matheus.nouimod.anvil.AnvilInteractions;
 import net.minecraft.core.BlockPos;
@@ -41,6 +43,12 @@ public abstract class AnvilBlockMixin extends FallingBlock implements EntityBloc
 		final BlockState state, final Level level, final BlockPos pos, final Player player, final BlockHitResult hitResult,
 		final CallbackInfoReturnable<InteractionResult> cir
 	) {
+		if (SwitchedOff.off(Machine.ANVIL)) {
+			if (SwitchedOff.giveBack(level, pos, player)) {
+				cir.setReturnValue(InteractionResult.SUCCESS);
+			}
+			return; // vanilla
+		}
 		cir.setReturnValue(AnvilInteractions.useWithoutItem(state, level, pos, player, hitResult));
 	}
 
@@ -50,6 +58,10 @@ public abstract class AnvilBlockMixin extends FallingBlock implements EntityBloc
 		final ItemStack itemStack, final BlockState state, final Level level, final BlockPos pos, final Player player,
 		final InteractionHand hand, final BlockHitResult hitResult
 	) {
+		if (SwitchedOff.off(Machine.ANVIL)) {
+			return SwitchedOff.giveBack(level, pos, player) ? InteractionResult.SUCCESS
+				: super.useItemOn(itemStack, state, level, pos, player, hand, hitResult);
+		}
 		return AnvilInteractions.useItemOn(itemStack, state, level, pos, player, hitResult);
 	}
 }

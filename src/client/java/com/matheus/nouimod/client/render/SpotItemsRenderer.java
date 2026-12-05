@@ -1,5 +1,8 @@
 package com.matheus.nouimod.client.render;
 
+import com.matheus.nouimod.config.Machine;
+import com.matheus.nouimod.config.NoUiConfig;
+import net.minecraft.world.level.block.entity.HopperBlockEntity;
 import com.matheus.nouimod.client.HoveredItem;
 import com.matheus.nouimod.chest.DispenserLayout;
 import com.matheus.nouimod.chest.HopperLayout;
@@ -84,7 +87,8 @@ public class SpotItemsRenderer<T extends RandomizableContainerBlockEntity> imple
 		LocalPlayer player = Minecraft.getInstance().player;
 		state.spots = null;
 		state.hoveredSlot = -1;
-		if (level == null || player == null || container.isEmpty()) {
+		Machine machine = container instanceof HopperBlockEntity ? Machine.HOPPER : Machine.DISPENSER;
+		if (level == null || player == null || container.isEmpty() || !NoUiConfig.on(machine)) {
 			return;
 		}
 		BlockPos pos = container.getBlockPos();
@@ -134,6 +138,7 @@ public class SpotItemsRenderer<T extends RandomizableContainerBlockEntity> imple
 			poseStack.translate(0.0F, 0.0F, ItemCountText.frontDepth(item, size) + (hovered ? HOVERED_OUT : 0.0F));
 			poseStack.pushPose();
 			poseStack.scale(size, size, size);
+			FacingItems.faceFront(poseStack);
 			item.submit(poseStack, collector, state.lightCoords, OverlayTexture.NO_OVERLAY, 0);
 			poseStack.popPose();
 			if (hovered && state.counts[slot] > 1) {

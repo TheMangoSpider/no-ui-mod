@@ -263,6 +263,7 @@ public class EnchantingTableRenderer
 		poseStack.translate(0.0F, 0.0F, ItemCountText.frontDepth(state.lapis, LAPIS_SIZE));
 		poseStack.pushPose();
 		poseStack.scale(LAPIS_SIZE, LAPIS_SIZE, LAPIS_SIZE);
+		FacingItems.faceFront(poseStack);
 		state.lapis.submit(poseStack, collector, state.lightCoords, OverlayTexture.NO_OVERLAY, 0);
 		poseStack.popPose();
 		if (state.lapisCount > 1) {

@@ -1,5 +1,8 @@
 package com.matheus.nouimod.mixin;
 
+import com.matheus.nouimod.config.Machine;
+import com.matheus.nouimod.config.NoUiConfig;
+import com.matheus.nouimod.config.SwitchedOff;
 import com.matheus.nouimod.chest.NoUiVehicleChest;
 import com.matheus.nouimod.chest.VehicleChests;
 import net.minecraft.core.Direction;
@@ -79,6 +82,12 @@ public abstract class MinecartChestMixin extends AbstractMinecartContainer imple
 
 	@Inject(method = "interact", at = @At("HEAD"), cancellable = true)
 	private void nouimod$interact(final Player player, final InteractionHand hand, final Vec3 location, final CallbackInfoReturnable<InteractionResult> cir) {
+		if (SwitchedOff.off(Machine.CHEST_MINECART)) {
+			if (this.nouimod$isLidOpen() && !this.level().isClientSide()) {
+				this.nouimod$setLid(false, this.nouimod$chestFacing()); // vanilla's screen from now on
+			}
+			return;
+		}
 		cir.setReturnValue(VehicleChests.use(this, this, player, hand));
 	}
 

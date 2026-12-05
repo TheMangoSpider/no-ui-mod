@@ -1,5 +1,7 @@
 package com.matheus.nouimod.mixin;
 
+import com.matheus.nouimod.config.Machine;
+import com.matheus.nouimod.config.SwitchedOff;
 import com.matheus.nouimod.chest.ChestInteractions;
 import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
@@ -35,6 +37,12 @@ public abstract class EnderChestBlockMixin extends AbstractChestBlock<EnderChest
 		final BlockState state, final Level level, final BlockPos pos, final Player player, final BlockHitResult hitResult,
 		final CallbackInfoReturnable<InteractionResult> cir
 	) {
+		if (SwitchedOff.off(Machine.ENDER_CHEST)) {
+			if (SwitchedOff.giveBack(level, pos, player)) {
+				cir.setReturnValue(InteractionResult.SUCCESS);
+			}
+			return; // vanilla
+		}
 		cir.setReturnValue(ChestInteractions.useEnderWithoutItem(state, level, pos, player));
 	}
 
@@ -44,6 +52,10 @@ public abstract class EnderChestBlockMixin extends AbstractChestBlock<EnderChest
 		final ItemStack itemStack, final BlockState state, final Level level, final BlockPos pos, final Player player,
 		final InteractionHand hand, final BlockHitResult hitResult
 	) {
+		if (SwitchedOff.off(Machine.ENDER_CHEST)) {
+			return SwitchedOff.giveBack(level, pos, player) ? InteractionResult.SUCCESS
+				: super.useItemOn(itemStack, state, level, pos, player, hand, hitResult);
+		}
 		return ChestInteractions.useEnderItemOn(itemStack, state, level, pos, player);
 	}
 }

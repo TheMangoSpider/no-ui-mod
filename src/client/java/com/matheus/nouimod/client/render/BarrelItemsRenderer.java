@@ -1,5 +1,7 @@
 package com.matheus.nouimod.client.render;
 
+import com.matheus.nouimod.config.Machine;
+import com.matheus.nouimod.config.NoUiConfig;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.renderer.SubmitNodeCollector;
@@ -45,7 +47,7 @@ public class BarrelItemsRenderer implements BlockEntityRenderer<BarrelBlockEntit
 	) {
 		BlockEntityRenderer.super.extractRenderState(barrel, state, partialTicks, cameraPosition, breakProgress);
 		Level level = barrel.getLevel();
-		boolean open = level != null && barrel.getBlockState().getValue(BarrelBlock.OPEN);
+		boolean open = level != null && barrel.getBlockState().getValue(BarrelBlock.OPEN) && NoUiConfig.on(Machine.BARREL);
 		if (!open) {
 			state.standing.show = false;
 			return;

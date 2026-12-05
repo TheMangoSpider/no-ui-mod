@@ -1,5 +1,8 @@
 package com.matheus.nouimod.stonecutter;
 
+import com.matheus.nouimod.config.Machine;
+import com.matheus.nouimod.config.NoUiConfig;
+import com.matheus.nouimod.config.SwitchedOff;
 import com.matheus.nouimod.NoUiMod;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -51,7 +54,7 @@ public final class StonecutterInteractions {
 			ServerPlayer player = context.player();
 			// Only for a stonecutter they're close enough to use (the holograms float a bit above it).
 			double reach = player.blockInteractionRange() + 2.0;
-			if (player.isSpectator() || player.distanceToSqr(Vec3.atCenterOf(payload.pos())) > reach * reach) {
+			if (SwitchedOff.off(Machine.STONECUTTER) || player.isSpectator() || player.distanceToSqr(Vec3.atCenterOf(payload.pos())) > reach * reach) {
 				return;
 			}
 			if (player.level().getBlockEntity(payload.pos()) instanceof StonecutterBlockEntity stonecutter) {

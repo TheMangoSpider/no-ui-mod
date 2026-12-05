@@ -1,5 +1,8 @@
 package com.matheus.nouimod.enchanting;
 
+import com.matheus.nouimod.config.Machine;
+import com.matheus.nouimod.config.NoUiConfig;
+import com.matheus.nouimod.config.SwitchedOff;
 import com.matheus.nouimod.NoUiMod;
 import java.util.Objects;
 import java.util.Optional;
@@ -77,7 +80,7 @@ public final class EnchantingInteractions {
 		ServerPlayNetworking.registerGlobalReceiver(Enchant.TYPE, (payload, context) -> {
 			ServerPlayer player = context.player();
 			double reach = player.blockInteractionRange() + 2.0;
-			if (player.isSpectator() || payload.option() < 0 || payload.option() >= EnchantingData.OPTIONS
+			if (SwitchedOff.off(Machine.ENCHANTING_TABLE) || player.isSpectator() || payload.option() < 0 || payload.option() >= EnchantingData.OPTIONS
 				|| player.distanceToSqr(Vec3.atCenterOf(payload.pos())) > reach * reach) {
 				return;
 			}

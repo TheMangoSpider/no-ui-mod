@@ -274,6 +274,7 @@ public class AnvilRenderer implements BlockEntityRenderer<AnvilBlockEntity, Anvi
 			poseStack.rotateDegrees(Axis.XP, -90.0F);                  // lay it flat, face up
 			poseStack.pushPose();
 			poseStack.scale(ITEM_SCALE, ITEM_SCALE, ITEM_SCALE);
+			FacingItems.faceFront(poseStack);
 			item.submit(poseStack, collector, state.lightCoords, OverlayTexture.NO_OVERLAY, 0);
 			poseStack.popPose();
 			if (state.counts[slot] > 1) {

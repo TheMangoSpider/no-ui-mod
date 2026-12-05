@@ -102,6 +102,7 @@ public class GrindstoneRenderer implements BlockEntityRenderer<GrindstoneBlockEn
 			// Rest it on the surface (block items stick out), popped out a bit if looked at.
 			poseStack.translate(0.0F, 0.0F, ItemCountText.frontDepth(item, size) + (hovered ? HOVERED_OUT : 0.0F));
 			poseStack.scale(size, size, size);
+			FacingItems.faceFront(poseStack);
 			item.submit(poseStack, collector, state.lightCoords, OverlayTexture.NO_OVERLAY, 0);
 			poseStack.popPose();
 		}

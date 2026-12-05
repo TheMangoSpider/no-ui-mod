@@ -1,5 +1,8 @@
 package com.matheus.nouimod.mixin;
 
+import com.matheus.nouimod.config.Machine;
+import com.matheus.nouimod.config.NoUiConfig;
+import com.matheus.nouimod.config.SwitchedOff;
 import com.matheus.nouimod.chest.NoUiVehicleChest;
 import com.matheus.nouimod.chest.VehicleChests;
 import java.util.function.Supplier;
@@ -91,6 +94,12 @@ public abstract class AbstractChestBoatMixin extends AbstractBoat implements NoU
 	@Inject(method = "interact", at = @At("HEAD"), cancellable = true)
 	private void nouimod$interact(final Player player, final InteractionHand hand, final Vec3 location, final CallbackInfoReturnable<InteractionResult> cir) {
 		if (!this.nouimod$isOurs()) {
+			return;
+		}
+		if (SwitchedOff.off(Machine.CHEST_BOAT)) {
+			if (this.nouimod$isLidOpen() && !this.level().isClientSide()) {
+				this.nouimod$setLid(false, this.nouimod$chestFacing()); // vanilla's screen from now on
+			}
 			return;
 		}
 		if (VehicleChests.isBoatBackHalf(this, location)) {

@@ -1,5 +1,7 @@
 package com.matheus.nouimod.client;
 
+import com.matheus.nouimod.config.Machine;
+import com.matheus.nouimod.config.NoUiConfig;
 import com.matheus.nouimod.chest.SlotTakes;
 import com.matheus.nouimod.chest.VehicleChests;
 import com.matheus.nouimod.client.mixin.MinecraftAccessor;
@@ -45,7 +47,8 @@ public final class SlideToTake {
 		boolean down = minecraft.options.keyUse.isDown();
 		boolean pressed = down && !wasDown;
 		wasDown = down;
-		if (!down || minecraft.player == null || minecraft.gui.screen() != null || !minecraft.player.getMainHandItem().isEmpty()) {
+		if (!down || minecraft.player == null || minecraft.gui.screen() != null || !minecraft.player.getMainHandItem().isEmpty()
+			|| !NoUiConfig.on(Machine.SLIDE_TO_TAKE)) {
 			sliding = false;
 			last = null;
 			return;
@@ -69,7 +72,7 @@ public final class SlideToTake {
 		// Never vanilla's repeating click while sliding: only grabs below.
 		clicks.nouimod$setRightClickDelay(Math.max(clicks.nouimod$getRightClickDelay(), HOLD_DELAY));
 		if (now != null && now.slot() >= 0 && !now.equals(last)) {
-			boolean all = minecraft.player.isShiftKeyDown();
+			boolean all = minecraft.player.isShiftKeyDown() && NoUiConfig.on(Machine.SNEAK_TAKE_ALL);
 			if (now.target() instanceof BlockPos pos) {
 				ClientPlayNetworking.send(new SlotTakes.TakeAt(pos, now.slot(), all));
 			} else if (now.target() instanceof Integer entityId) {

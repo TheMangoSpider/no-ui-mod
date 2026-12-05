@@ -1,5 +1,8 @@
 package com.matheus.nouimod.anvil;
 
+import com.matheus.nouimod.config.Machine;
+import com.matheus.nouimod.config.NoUiConfig;
+import com.matheus.nouimod.config.SwitchedOff;
 import com.matheus.nouimod.NoUiMod;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -54,7 +57,7 @@ public final class AnvilInteractions {
 		ServerPlayNetworking.registerGlobalReceiver(Rename.TYPE, (payload, context) -> {
 			ServerPlayer player = context.player();
 			// Only for an anvil they're close enough to use.
-			if (player.distanceToSqr(Vec3.atCenterOf(payload.pos())) > 8.0 * 8.0) {
+			if (SwitchedOff.off(Machine.ANVIL) || player.distanceToSqr(Vec3.atCenterOf(payload.pos())) > 8.0 * 8.0) {
 				return;
 			}
 			if (player.level().getBlockEntity(payload.pos()) instanceof AnvilBlockEntity anvil) {

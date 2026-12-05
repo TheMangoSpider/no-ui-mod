@@ -1,5 +1,8 @@
 package com.matheus.nouimod.chest;
 
+import com.matheus.nouimod.config.Machine;
+import com.matheus.nouimod.config.NoUiConfig;
+import com.matheus.nouimod.config.SwitchedOff;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
@@ -43,7 +46,7 @@ public final class SpotInteractions {
 		if (slot < 0) {
 			return InteractionResult.PASS;
 		}
-		if (level instanceof ServerLevel serverLevel && player.isSecondaryUseActive()) {
+		if (level instanceof ServerLevel serverLevel && player.isSecondaryUseActive() && NoUiConfig.on(Machine.SNEAK_TAKE_ALL)) {
 			container.unpackLootTable(player);
 			ChestInteractions.takeAllLike(serverLevel, pos, java.util.List.of(container), container.getItem(slot), player);
 		} else if (level instanceof ServerLevel serverLevel) {

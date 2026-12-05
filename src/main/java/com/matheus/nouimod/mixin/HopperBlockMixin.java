@@ -1,5 +1,7 @@
 package com.matheus.nouimod.mixin;
 
+import com.matheus.nouimod.config.Machine;
+import com.matheus.nouimod.config.SwitchedOff;
 import com.matheus.nouimod.chest.HopperLayout;
 import com.matheus.nouimod.chest.SpotInteractions;
 import net.minecraft.core.BlockPos;
@@ -30,6 +32,12 @@ public abstract class HopperBlockMixin extends BaseEntityBlock {
 		final BlockState state, final Level level, final BlockPos pos, final Player player, final BlockHitResult hitResult,
 		final CallbackInfoReturnable<InteractionResult> cir
 	) {
+		if (SwitchedOff.off(Machine.HOPPER)) {
+			if (SwitchedOff.giveBack(level, pos, player)) {
+				cir.setReturnValue(InteractionResult.SUCCESS);
+			}
+			return; // vanilla
+		}
 		cir.setReturnValue(SpotInteractions.useWithoutItem(state, level, pos, player, HopperLayout::spots));
 	}
 
@@ -39,6 +47,10 @@ public abstract class HopperBlockMixin extends BaseEntityBlock {
 		final ItemStack itemStack, final BlockState state, final Level level, final BlockPos pos, final Player player,
 		final InteractionHand hand, final BlockHitResult hitResult
 	) {
+		if (SwitchedOff.off(Machine.HOPPER)) {
+			return SwitchedOff.giveBack(level, pos, player) ? InteractionResult.SUCCESS
+				: super.useItemOn(itemStack, state, level, pos, player, hand, hitResult);
+		}
 		return SpotInteractions.useItemOn(itemStack, level, pos, player);
 	}
 }

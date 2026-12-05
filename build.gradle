@@ -48,7 +48,9 @@ dependencies {
 	// compileOnly  = our code can use their classes, but they're NOT bundled or required.
 	// localRuntime = they're loaded when YOU run the game from here (runClient), not shipped to players.
 
-	// Mod Menu: in-game mod list (and a place for a config button later). Dev convenience only.
+	// Mod Menu: in-game mod list, and where our config screen opens from (see NoUiModMenu).
+	// Optional for players: without it, the config file still works.
+	compileOnly "maven.modrinth:modmenu:${project.modmenu_version}"
 	localRuntime "maven.modrinth:modmenu:${project.modmenu_version}"
 
 	// Jade: the "what am I looking at" HUD tooltip. Without a GUI, this is how players

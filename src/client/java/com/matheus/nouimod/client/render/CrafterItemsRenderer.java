@@ -1,5 +1,7 @@
 package com.matheus.nouimod.client.render;
 
+import com.matheus.nouimod.config.Machine;
+import com.matheus.nouimod.config.NoUiConfig;
 import com.matheus.nouimod.crafter.CrafterLayout;
 import com.matheus.nouimod.crafter.NoUiCrafter;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -89,6 +91,10 @@ public class CrafterItemsRenderer implements BlockEntityRenderer<CrafterBlockEnt
 		BlockEntityRenderer.super.extractRenderState(crafter, state, partialTicks, cameraPosition, breakProgress);
 		Level level = crafter.getLevel();
 		BlockPos pos = crafter.getBlockPos();
+		if (!NoUiConfig.on(Machine.CRAFTER)) {
+			state.frame = null; // vanilla's crafter, nothing drawn
+			return;
+		}
 		CrafterLayout.Frame frame = CrafterLayout.frame(crafter.getBlockState());
 		state.frame = frame;
 		state.time = level != null ? level.getGameTime() + partialTicks : 0;
@@ -139,6 +145,7 @@ public class CrafterItemsRenderer implements BlockEntityRenderer<CrafterBlockEnt
 			poseStack.translate(offset[0], offset[1], 0.5F + ItemCountText.frontDepth(item, ITEM_SCALE) + PX / 64.0F);
 			poseStack.pushPose();
 			poseStack.scale(ITEM_SCALE, ITEM_SCALE, ITEM_SCALE);
+			FacingItems.faceFront(poseStack);
 			item.submit(poseStack, collector, state.lightCoords, OverlayTexture.NO_OVERLAY, 0);
 			poseStack.popPose();
 			if (state.counts[cell] > 1) {

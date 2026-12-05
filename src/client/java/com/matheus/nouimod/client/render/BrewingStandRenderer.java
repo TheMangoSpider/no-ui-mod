@@ -1,5 +1,7 @@
 package com.matheus.nouimod.client.render;
 
+import com.matheus.nouimod.config.Machine;
+import com.matheus.nouimod.config.NoUiConfig;
 import com.matheus.nouimod.brewing.BrewingLayout;
 import com.matheus.nouimod.brewing.NoUiBrewing;
 import com.matheus.nouimod.client.brewing.BrewingAim;
@@ -65,6 +67,8 @@ public class BrewingStandRenderer implements BlockEntityRenderer<BrewingStandBlo
 	private static final float TEXT_SCALE = 0.012F;
 
 	public static class State extends BlockEntityRenderState {
+		/** False when the brewing stand is switched off in the config: vanilla's, nothing added. */
+		public boolean on;
 		public float fuelLeft;
 		/** How far the ingredient has dissolved, 0 to 1 (eased). */
 		public float dissolve;
@@ -107,6 +111,11 @@ public class BrewingStandRenderer implements BlockEntityRenderer<BrewingStandBlo
 		NoUiBrewing brewing = (NoUiBrewing) stand;
 		Level level = stand.getLevel();
 		BlockPos pos = stand.getBlockPos();
+		state.on = NoUiConfig.on(Machine.BREWING_STAND);
+		if (!state.on) {
+			BrewingAim.clear(pos);
+			return;
+		}
 		int seed = (int) pos.asLong();
 		state.fuelLeft = brewing.nouimod$fuelLeft();
 		state.brewProgress = brewing.nouimod$brewProgress(partialTicks);
@@ -195,6 +204,9 @@ public class BrewingStandRenderer implements BlockEntityRenderer<BrewingStandBlo
 
 	@Override
 	public void submit(final State state, final PoseStack poseStack, final SubmitNodeCollector collector, final CameraRenderState camera) {
+		if (!state.on) {
+			return;
+		}
 		this.submitFuel(state, poseStack, collector);
 		if (!state.ingredient.isEmpty()) {
 			this.submitIngredient(state, poseStack, collector);
@@ -284,6 +296,7 @@ public class BrewingStandRenderer implements BlockEntityRenderer<BrewingStandBlo
 		poseStack.translate(0.0F, 0.0F, 1.6F * PX + ItemCountText.frontDepth(state.powder, POWDER_SIZE));
 		poseStack.pushPose();
 		poseStack.scale(POWDER_SIZE, POWDER_SIZE, POWDER_SIZE);
+		FacingItems.faceFront(poseStack);
 		state.powder.submit(poseStack, collector, state.lightCoords, OverlayTexture.NO_OVERLAY, 0);
 		poseStack.popPose();
 		if (state.powderCount > 1) {

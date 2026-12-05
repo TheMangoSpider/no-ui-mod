@@ -20,6 +20,9 @@
 		],
 		"client": [
 			"com.matheus.nouimod.client.NoUiModClient"
+		],
+		"modmenu": [
+			"com.matheus.nouimod.client.config.NoUiModMenu"
 		]
 	},
 	"mixins": [

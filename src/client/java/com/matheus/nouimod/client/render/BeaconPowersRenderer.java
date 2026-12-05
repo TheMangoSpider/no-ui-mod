@@ -230,6 +230,7 @@ public class BeaconPowersRenderer implements BlockEntityRenderer<BeaconBlockEnti
 		poseStack.translate(0.0F, 0.0F, ItemCountText.frontDepth(state.payment, size));
 		poseStack.scale(size, size, size);
 		// Its own light: the beacon glows, and its block is see-through.
+		FacingItems.faceFront(poseStack);
 		state.payment.submit(poseStack, collector, LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0);
 		poseStack.popPose();
 	}

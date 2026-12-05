@@ -1,5 +1,7 @@
 package com.matheus.nouimod.mixin;
 
+import com.matheus.nouimod.config.Machine;
+import com.matheus.nouimod.config.SwitchedOff;
 import com.matheus.nouimod.chest.ChestInteractions;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.InteractionHand;
@@ -40,6 +42,12 @@ public abstract class ShulkerBoxBlockMixin extends BaseEntityBlock {
 		final BlockState state, final Level level, final BlockPos pos, final Player player, final BlockHitResult hitResult,
 		final CallbackInfoReturnable<InteractionResult> cir
 	) {
+		if (SwitchedOff.off(Machine.SHULKER_BOX)) {
+			if (SwitchedOff.giveBack(level, pos, player)) {
+				cir.setReturnValue(InteractionResult.SUCCESS);
+			}
+			return; // vanilla
+		}
 		boolean canOpen = level.getBlockEntity(pos) instanceof ShulkerBoxBlockEntity shulker && canOpen(state, level, pos, shulker);
 		cir.setReturnValue(ChestInteractions.useShulkerWithoutItem((ShulkerBoxBlock) (Object) this, state, level, pos, player, canOpen));
 	}
@@ -50,6 +58,10 @@ public abstract class ShulkerBoxBlockMixin extends BaseEntityBlock {
 		final ItemStack itemStack, final BlockState state, final Level level, final BlockPos pos, final Player player,
 		final InteractionHand hand, final BlockHitResult hitResult
 	) {
+		if (SwitchedOff.off(Machine.SHULKER_BOX)) {
+			return SwitchedOff.giveBack(level, pos, player) ? InteractionResult.SUCCESS
+				: super.useItemOn(itemStack, state, level, pos, player, hand, hitResult);
+		}
 		return ChestInteractions.useShulkerItemOn(itemStack, state, level, pos, player);
 	}
 }

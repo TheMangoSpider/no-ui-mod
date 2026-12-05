@@ -1,5 +1,6 @@
 package com.matheus.nouimod.client;
 
+import com.matheus.nouimod.client.config.ClientConfigSync;
 import com.matheus.nouimod.chest.DispenserLayout;
 import com.matheus.nouimod.chest.HopperLayout;
 import com.matheus.nouimod.client.render.BarrelItemsRenderer;
@@ -30,6 +31,8 @@ import net.minecraft.world.level.block.entity.EnderChestBlockEntity;
 public class NoUiModClient implements ClientModInitializer {
 	@Override
 	public void onInitializeClient() {
+		// Follow a server's machine switches while connected to it.
+		ClientConfigSync.init();
 		// Draws the grid items and the result hologram on every crafting station.
 		BlockEntityRenderers.register(ModBlocks.CRAFTING_STATION_ENTITY, CraftingStationRenderer::new);
 		// Draws the input, fuel and result on the front of every furnace station.

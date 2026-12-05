@@ -1,5 +1,7 @@
 package com.matheus.nouimod.client.mixin;
 
+import com.matheus.nouimod.config.Machine;
+import com.matheus.nouimod.config.NoUiConfig;
 import com.matheus.nouimod.client.anvil.AnvilReadout;
 import com.matheus.nouimod.client.anvil.AnvilRenameScreen;
 import com.matheus.nouimod.beacon.BeaconInteractions;
@@ -48,14 +50,14 @@ public abstract class MinecraftUseMixin {
 			return;
 		}
 		BlockPos anvil = AnvilReadout.hoveredName();
-		if (anvil != null) {
+		if (anvil != null && NoUiConfig.on(Machine.ANVIL)) {
 			minecraft.gui.setScreen(new AnvilRenameScreen(anvil, AnvilReadout.hoveredNameText()));
 			this.rightClickDelay = 4; // vanilla sets this first thing, but we cancel before it gets there
 			ci.cancel();
 			return;
 		}
 		BlockPos table = EnchantingReadout.hoveredPos();
-		if (table != null && !minecraft.player.isSpectator()) {
+		if (table != null && NoUiConfig.on(Machine.ENCHANTING_TABLE) && !minecraft.player.isSpectator()) {
 			ClientPlayNetworking.send(new EnchantingInteractions.Enchant(table, EnchantingReadout.hoveredOption()));
 			minecraft.player.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT, false);
 			this.rightClickDelay = 4; // vanilla sets this first thing, but we cancel before it gets there
@@ -63,7 +65,7 @@ public abstract class MinecraftUseMixin {
 			return;
 		}
 		BeaconReadout.Aim power = BeaconReadout.current();
-		if (power != null && !minecraft.player.isSpectator()) {
+		if (power != null && NoUiConfig.on(Machine.BEACON) && !minecraft.player.isSpectator()) {
 			ClientPlayNetworking.send(new BeaconInteractions.Select(power.pos(), power.secondary(), power.effect()));
 			minecraft.player.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT, false);
 			this.rightClickDelay = 4; // vanilla sets this first thing, but we cancel before it gets there
@@ -71,7 +73,7 @@ public abstract class MinecraftUseMixin {
 			return;
 		}
 		LoomPreviews.Aim pattern = LoomPreviews.current();
-		if (pattern != null && !minecraft.player.isSpectator()) {
+		if (pattern != null && NoUiConfig.on(Machine.LOOM) && !minecraft.player.isSpectator()) {
 			ClientPlayNetworking.send(new LoomInteractions.Apply(pattern.pos(), pattern.pattern()));
 			minecraft.player.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT, false);
 			this.rightClickDelay = 4; // vanilla sets this first thing, but we cancel before it gets there
@@ -80,7 +82,7 @@ public abstract class MinecraftUseMixin {
 		}
 		BrewingAim.Aim brewing = BrewingAim.current();
 		// Sneaking with something in hand places it against the stand, like any block.
-		if (brewing != null && !minecraft.player.isSpectator() && !(minecraft.player.isShiftKeyDown() && !minecraft.player.getMainHandItem().isEmpty())) {
+		if (brewing != null && NoUiConfig.on(Machine.BREWING_STAND) && !minecraft.player.isSpectator() && !(minecraft.player.isShiftKeyDown() && !minecraft.player.getMainHandItem().isEmpty())) {
 			ClientPlayNetworking.send(new BrewingInteractions.Use(brewing.pos(), brewing.target()));
 			minecraft.player.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT, false);
 			this.rightClickDelay = 4; // vanilla sets this first thing, but we cancel before it gets there
@@ -88,7 +90,7 @@ public abstract class MinecraftUseMixin {
 			return;
 		}
 		BlockPos stonecutter = StonecutterHolograms.hoveredPos();
-		if (stonecutter != null && !minecraft.player.isSpectator()) {
+		if (stonecutter != null && NoUiConfig.on(Machine.STONECUTTER) && !minecraft.player.isSpectator()) {
 			ClientPlayNetworking.send(new StonecutterInteractions.Cut(stonecutter, StonecutterHolograms.hoveredIndex(), minecraft.player.isShiftKeyDown()));
 			minecraft.player.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT, false);
 			this.rightClickDelay = 4; // vanilla sets this first thing, but we cancel before it gets there

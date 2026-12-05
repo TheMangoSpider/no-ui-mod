@@ -137,6 +137,7 @@ public class CraftingStationRenderer implements BlockEntityRenderer<CraftingStat
 			poseStack.rotateDegrees(Axis.XP, -90.0F);                  // lay it flat, face up
 			poseStack.pushPose();
 			poseStack.scale(CELL_ITEM_SCALE, CELL_ITEM_SCALE, CELL_ITEM_SCALE);
+			FacingItems.faceFront(poseStack);
 			item.submit(poseStack, collector, state.lightCoords, OverlayTexture.NO_OVERLAY, 0);
 			poseStack.popPose();
 

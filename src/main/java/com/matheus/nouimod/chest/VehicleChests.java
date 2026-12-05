@@ -1,5 +1,8 @@
 package com.matheus.nouimod.chest;
 
+import com.matheus.nouimod.config.Machine;
+import com.matheus.nouimod.config.NoUiConfig;
+import com.matheus.nouimod.config.SwitchedOff;
 import com.matheus.nouimod.NoUiMod;
 import java.util.ArrayList;
 import java.util.List;
@@ -96,10 +99,11 @@ public final class VehicleChests {
 		ServerPlayNetworking.registerGlobalReceiver(Take.TYPE, (payload, context) -> {
 			ServerPlayer player = context.player();
 			Entity entity = player.level().getEntity(payload.entityId());
-			if (entity instanceof NoUiVehicleChest chest && chest.nouimod$isLidOpen() && entity instanceof Container items
+			Machine machine = entity instanceof MinecartChest ? Machine.CHEST_MINECART : Machine.CHEST_BOAT;
+			if (entity instanceof NoUiVehicleChest chest && NoUiConfig.on(machine) && chest.nouimod$isLidOpen() && entity instanceof Container items
 				&& !player.isSpectator() && player.isWithinEntityInteractionRange(entity, 2.0)
 				&& payload.slot() >= 0 && payload.slot() < Math.min(SLOTS, items.getContainerSize())) {
-				if (payload.all()) {
+				if (payload.all() && NoUiConfig.on(Machine.SNEAK_TAKE_ALL)) {
 					if (ChestInteractions.takeAll(List.of(items), items.getItem(payload.slot()), player)) {
 						playSound(player.level(), entity, SoundEvents.BUNDLE_REMOVE_ONE, 1.0F);
 						entity.gameEvent(GameEvent.BLOCK_CHANGE, player);

@@ -1,5 +1,8 @@
 package com.matheus.nouimod.beacon;
 
+import com.matheus.nouimod.config.Machine;
+import com.matheus.nouimod.config.NoUiConfig;
+import com.matheus.nouimod.config.SwitchedOff;
 import com.matheus.nouimod.NoUiMod;
 import java.util.ArrayList;
 import java.util.List;
@@ -75,7 +78,7 @@ public final class BeaconInteractions {
 		PayloadTypeRegistry.serverboundPlay().register(Select.TYPE, Select.CODEC);
 		ServerPlayNetworking.registerGlobalReceiver(Select.TYPE, (payload, context) -> {
 			ServerPlayer player = context.player();
-			if (player.isSpectator() || !player.isWithinBlockInteractionRange(payload.pos(), 4.0)) {
+			if (SwitchedOff.off(Machine.BEACON) || player.isSpectator() || !player.isWithinBlockInteractionRange(payload.pos(), 4.0)) {
 				return; // the readout floats above, a little further than the block
 			}
 			if (player.level().getBlockEntity(payload.pos()) instanceof NoUiBeacon beacon) {

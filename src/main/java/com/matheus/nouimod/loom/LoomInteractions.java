@@ -1,5 +1,8 @@
 package com.matheus.nouimod.loom;
 
+import com.matheus.nouimod.config.Machine;
+import com.matheus.nouimod.config.NoUiConfig;
+import com.matheus.nouimod.config.SwitchedOff;
 import com.matheus.nouimod.NoUiMod;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -53,7 +56,7 @@ public final class LoomInteractions {
 		ServerPlayNetworking.registerGlobalReceiver(Apply.TYPE, (payload, context) -> {
 			ServerPlayer player = context.player();
 			// The previews float above the loom, a little further than the block.
-			if (player.isSpectator() || !player.isWithinBlockInteractionRange(payload.pos(), 3.0)) {
+			if (SwitchedOff.off(Machine.LOOM) || player.isSpectator() || !player.isWithinBlockInteractionRange(payload.pos(), 3.0)) {
 				return;
 			}
 			if (player.level().getBlockEntity(payload.pos()) instanceof LoomBlockEntity loom

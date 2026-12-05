@@ -171,6 +171,7 @@ public class StonecutterRenderer implements BlockEntityRenderer<StonecutterBlock
 			// x = the hologram's right, y = up, z = toward you.
 			poseStack.mulPose(new Matrix4f().set(new Matrix3f(vector(spot.right()), new Vector3f(0.0F, 1.0F, 0.0F), vector(spot.front()))));
 			poseStack.scale(size, size, size);
+			FacingItems.faceFront(poseStack);
 			option.submit(poseStack, collector, LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0);
 			poseStack.popPose();
 

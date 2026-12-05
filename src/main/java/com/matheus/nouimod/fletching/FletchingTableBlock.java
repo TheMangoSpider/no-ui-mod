@@ -1,5 +1,8 @@
 package com.matheus.nouimod.fletching;
 
+import com.matheus.nouimod.config.Machine;
+import com.matheus.nouimod.config.NoUiConfig;
+import com.matheus.nouimod.config.SwitchedOff;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
@@ -36,6 +39,9 @@ public class FletchingTableBlock extends Block implements EntityBlock {
 
 	@Override
 	protected InteractionResult useWithoutItem(final BlockState state, final Level level, final BlockPos pos, final Player player, final BlockHitResult hitResult) {
+		if (SwitchedOff.off(Machine.FLETCHING_TABLE)) {
+			return SwitchedOff.giveBack(level, pos, player) ? InteractionResult.SUCCESS : super.useWithoutItem(state, level, pos, player, hitResult);
+		}
 		if (level instanceof ServerLevel serverLevel && level.getBlockEntity(pos) instanceof FletchingTableBlockEntity table) {
 			table.take(serverLevel, player);
 		}
@@ -47,7 +53,7 @@ public class FletchingTableBlock extends Block implements EntityBlock {
 		final ItemStack stack, final BlockState state, final Level level, final BlockPos pos, final Player player,
 		final InteractionHand hand, final BlockHitResult hitResult
 	) {
-		if (stack.isEmpty()) {
+		if (stack.isEmpty() || SwitchedOff.off(Machine.FLETCHING_TABLE)) {
 			return InteractionResult.TRY_WITH_EMPTY_HAND;
 		}
 		if (level instanceof ServerLevel serverLevel && level.getBlockEntity(pos) instanceof FletchingTableBlockEntity table) {
