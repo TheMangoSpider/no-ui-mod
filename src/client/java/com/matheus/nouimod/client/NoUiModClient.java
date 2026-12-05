@@ -8,6 +8,7 @@ import com.matheus.nouimod.client.render.CrafterItemsRenderer;
 import com.matheus.nouimod.client.render.CraftingStationRenderer;
 import com.matheus.nouimod.client.render.EnchantingTableRenderer;
 import com.matheus.nouimod.client.render.FurnaceStationRenderer;
+import com.matheus.nouimod.client.render.FletchingTableRenderer;
 import com.matheus.nouimod.client.render.GrindstoneRenderer;
 import com.matheus.nouimod.client.render.LoomRenderer;
 import com.matheus.nouimod.client.render.SmithingStationRenderer;
@@ -42,6 +43,8 @@ public class NoUiModClient implements ClientModInitializer {
 		BlockEntityRenderers.register(BlockEntityTypes.BREWING_STAND, BrewingStandRenderer::new);
 		// Looms: the banner on top, and pattern previews to pick from while holding a dye.
 		BlockEntityRenderers.register(ModBlocks.LOOM_ENTITY, LoomRenderer::new);
+		// Fletching tables: the arrows on top and how many.
+		BlockEntityRenderers.register(ModBlocks.FLETCHING_TABLE_ENTITY, FletchingTableRenderer::new);
 		// Crafters' grids, locked cells and result holograms. (Vanilla has no renderer for crafters.)
 		BlockEntityRenderers.register(BlockEntityTypes.CRAFTER, CrafterItemsRenderer::new);
 	}

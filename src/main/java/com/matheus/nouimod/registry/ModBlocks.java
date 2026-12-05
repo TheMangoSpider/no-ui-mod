@@ -5,6 +5,7 @@ import com.matheus.nouimod.anvil.AnvilBlockEntity;
 import com.matheus.nouimod.cartography.CartographyTableBlockEntity;
 import com.matheus.nouimod.grindstone.GrindstoneBlockEntity;
 import com.matheus.nouimod.loom.LoomBlockEntity;
+import com.matheus.nouimod.fletching.FletchingTableBlockEntity;
 import com.matheus.nouimod.stonecutter.StonecutterBlockEntity;
 import com.matheus.nouimod.block.CraftingStationBlock;
 import com.matheus.nouimod.block.entity.CraftingStationBlockEntity;
@@ -127,6 +128,13 @@ public final class ModBlocks {
 		BuiltInRegistries.BLOCK_ENTITY_TYPE,
 		NoUiMod.id("loom"),
 		new BlockEntityType<>(LoomBlockEntity::new, Set.of(Blocks.LOOM))
+	);
+
+	/** The fletching table (which vanilla now creates as our own class) holds arrows. */
+	public static final BlockEntityType<FletchingTableBlockEntity> FLETCHING_TABLE_ENTITY = Registry.register(
+		BuiltInRegistries.BLOCK_ENTITY_TYPE,
+		NoUiMod.id("fletching_table"),
+		new BlockEntityType<>(FletchingTableBlockEntity::new, Set.of(Blocks.FLETCHING_TABLE))
 	);
 
 	/** One block entity type for all three: they only differ in their block's {@link FurnaceStationBlock.Kind}. */
