@@ -4,6 +4,7 @@ import com.matheus.nouimod.NoUiMod;
 import com.matheus.nouimod.anvil.AnvilBlockEntity;
 import com.matheus.nouimod.cartography.CartographyTableBlockEntity;
 import com.matheus.nouimod.grindstone.GrindstoneBlockEntity;
+import com.matheus.nouimod.loom.LoomBlockEntity;
 import com.matheus.nouimod.stonecutter.StonecutterBlockEntity;
 import com.matheus.nouimod.block.CraftingStationBlock;
 import com.matheus.nouimod.block.entity.CraftingStationBlockEntity;
@@ -119,6 +120,13 @@ public final class ModBlocks {
 		BuiltInRegistries.BLOCK_ENTITY_TYPE,
 		NoUiMod.id("cartography_table"),
 		new BlockEntityType<>(CartographyTableBlockEntity::new, Set.of(Blocks.CARTOGRAPHY_TABLE))
+	);
+
+	/** Vanilla looms get one of these to hold the banner laid on top. */
+	public static final BlockEntityType<LoomBlockEntity> LOOM_ENTITY = Registry.register(
+		BuiltInRegistries.BLOCK_ENTITY_TYPE,
+		NoUiMod.id("loom"),
+		new BlockEntityType<>(LoomBlockEntity::new, Set.of(Blocks.LOOM))
 	);
 
 	/** One block entity type for all three: they only differ in their block's {@link FurnaceStationBlock.Kind}. */

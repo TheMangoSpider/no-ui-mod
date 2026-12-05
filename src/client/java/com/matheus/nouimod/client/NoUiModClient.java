@@ -9,6 +9,7 @@ import com.matheus.nouimod.client.render.CraftingStationRenderer;
 import com.matheus.nouimod.client.render.EnchantingTableRenderer;
 import com.matheus.nouimod.client.render.FurnaceStationRenderer;
 import com.matheus.nouimod.client.render.GrindstoneRenderer;
+import com.matheus.nouimod.client.render.LoomRenderer;
 import com.matheus.nouimod.client.render.SmithingStationRenderer;
 import com.matheus.nouimod.client.render.StonecutterRenderer;
 import com.matheus.nouimod.registry.ModBlocks;
@@ -39,6 +40,8 @@ public class NoUiModClient implements ClientModInitializer {
 		BlockEntityRenderers.register(BlockEntityTypes.BEACON, BeaconPowersRenderer::new);
 		// Brewing stands: fuel on the rod, stored blaze powder, the floating ingredient. (Vanilla has no renderer.)
 		BlockEntityRenderers.register(BlockEntityTypes.BREWING_STAND, BrewingStandRenderer::new);
+		// Looms: the banner on top, and pattern previews to pick from while holding a dye.
+		BlockEntityRenderers.register(ModBlocks.LOOM_ENTITY, LoomRenderer::new);
 		// Crafters' grids, locked cells and result holograms. (Vanilla has no renderer for crafters.)
 		BlockEntityRenderers.register(BlockEntityTypes.CRAFTER, CrafterItemsRenderer::new);
 	}

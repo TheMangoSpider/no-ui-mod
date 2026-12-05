@@ -16,6 +16,7 @@
 		"EnchantingTableBlockMixin",
 		"ExampleMixin",
 		"GrindstoneBlockMixin",
+		"LoomBlockMixin",
 		"PoiTypeMixin",
 		"PoiTypesInvoker",
 		"StonecutterBlockMixin"

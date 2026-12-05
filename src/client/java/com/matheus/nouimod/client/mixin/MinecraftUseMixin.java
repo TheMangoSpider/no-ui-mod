@@ -6,6 +6,8 @@ import com.matheus.nouimod.beacon.BeaconInteractions;
 import com.matheus.nouimod.client.beacon.BeaconReadout;
 import com.matheus.nouimod.brewing.BrewingInteractions;
 import com.matheus.nouimod.client.brewing.BrewingAim;
+import com.matheus.nouimod.client.loom.LoomPreviews;
+import com.matheus.nouimod.loom.LoomInteractions;
 import com.matheus.nouimod.client.enchanting.EnchantingReadout;
 import com.matheus.nouimod.client.stonecutter.StonecutterHolograms;
 import com.matheus.nouimod.enchanting.EnchantingInteractions;
@@ -29,7 +31,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  *   <li>a stonecutter's result hologram cuts one (sneaking: the whole stack);</li>
  *   <li>an enchanting table's offer enchants the item on the book with it;</li>
  *   <li>a beacon's power picks it (or unpicks it);</li>
- *   <li>a brewing stand's bottles and floating ingredient (and the stand around them).</li>
+ *   <li>a brewing stand's bottles and floating ingredient (and the stand around them);</li>
+ *   <li>a loom's pattern preview adds that pattern to the banner, with the dye in hand.</li>
  * </ul>
  */
 @Mixin(Minecraft.class)
@@ -62,6 +65,14 @@ public abstract class MinecraftUseMixin {
 		BeaconReadout.Aim power = BeaconReadout.current();
 		if (power != null && !minecraft.player.isSpectator()) {
 			ClientPlayNetworking.send(new BeaconInteractions.Select(power.pos(), power.secondary(), power.effect()));
+			minecraft.player.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT, false);
+			this.rightClickDelay = 4; // vanilla sets this first thing, but we cancel before it gets there
+			ci.cancel();
+			return;
+		}
+		LoomPreviews.Aim pattern = LoomPreviews.current();
+		if (pattern != null && !minecraft.player.isSpectator()) {
+			ClientPlayNetworking.send(new LoomInteractions.Apply(pattern.pos(), pattern.pattern()));
 			minecraft.player.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT, false);
 			this.rightClickDelay = 4; // vanilla sets this first thing, but we cancel before it gets there
 			ci.cancel();
