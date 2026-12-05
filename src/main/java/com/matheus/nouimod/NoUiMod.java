@@ -3,8 +3,14 @@ package com.matheus.nouimod;
 import com.matheus.nouimod.chest.EnderChestSync;
 import com.matheus.nouimod.chest.SlotTakes;
 import com.matheus.nouimod.chest.VehicleChests;
+import com.matheus.nouimod.anvil.AnvilInteractions;
+import com.matheus.nouimod.beacon.BeaconInteractions;
+import com.matheus.nouimod.brewing.BrewingInteractions;
+import com.matheus.nouimod.loom.LoomInteractions;
+import com.matheus.nouimod.enchanting.EnchantingInteractions;
 import com.matheus.nouimod.registry.JobSites;
 import com.matheus.nouimod.registry.ModBlocks;
+import com.matheus.nouimod.stonecutter.StonecutterInteractions;
 import net.fabricmc.api.ModInitializer;
 
 import net.minecraft.resources.Identifier;
@@ -31,6 +37,12 @@ public class NoUiMod implements ModInitializer {
 		EnderChestSync.init();
 		VehicleChests.init();
 		SlotTakes.init();
+		AnvilInteractions.init();
+		StonecutterInteractions.init();
+		EnchantingInteractions.init();
+		BeaconInteractions.init();
+		BrewingInteractions.init();
+		LoomInteractions.init();
 
 		LOGGER.info("No-UI Mod loaded!");
 	}

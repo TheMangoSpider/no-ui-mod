@@ -11,6 +11,7 @@
 		"ExampleClientMixin",
 		"MinecartRenderStateMixin",
 		"MinecraftAccessor",
+		"MinecraftUseMixin",
 		"MinecraftVehicleChestMixin",
 		"ShulkerBoxModelMixin"
 	],

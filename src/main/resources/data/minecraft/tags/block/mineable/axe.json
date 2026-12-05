@@ -1,3 +1,6 @@
 {
-  "values": [ "nouimod:crafting_station" ]
+  "values": [
+    "nouimod:crafting_station",
+    "nouimod:smithing_station"
+  ]
 }
