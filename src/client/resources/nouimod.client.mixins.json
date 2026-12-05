@@ -6,7 +6,6 @@
 		"AbstractBoatModelMixin",
 		"AbstractBoatRendererMixin",
 		"AbstractMinecartRendererMixin",
-		"BoatRendererMixin",
 		"BoatRenderStateMixin",
 		"EntityRenderDispatcherAccessor",
 		"ExampleClientMixin",

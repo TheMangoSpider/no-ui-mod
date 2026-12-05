@@ -22,6 +22,7 @@ import net.minecraft.world.Container;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.vehicle.boat.AbstractChestBoat;
 import net.minecraft.world.entity.vehicle.boat.ChestBoat;
+import net.minecraft.world.entity.vehicle.boat.ChestRaft;
 import net.minecraft.world.entity.vehicle.minecart.MinecartChest;
 import net.minecraft.world.level.block.state.properties.ChestType;
 import net.minecraft.world.phys.EntityHitResult;
@@ -63,13 +64,15 @@ public final class VehicleChestDrawing {
 	/** A minecart's facing is in the world; a boat's in the boat's own terms. */
 	private boolean worldFacing;
 	private int entityId;
+	/** For a boat: how far down (in the boat model's space) the chest stands. Rafts' chests sit higher. */
+	private float boatChestFloor;
 	private @Nullable Container items;
 	private final StandingItems standing = new StandingItems();
 
 	public void extract(final Entity entity, final float partialTicks) {
 		this.show = false;
 		this.items = null;
-		boolean ours = entity instanceof ChestBoat || entity instanceof MinecartChest;
+		boolean ours = entity instanceof ChestBoat || entity instanceof ChestRaft || entity instanceof MinecartChest;
 		if (!ours || !(entity instanceof NoUiVehicleChest chest) || !(entity instanceof Container contents)) {
 			return;
 		}
@@ -82,8 +85,13 @@ public final class VehicleChestDrawing {
 		this.facing = chest.nouimod$chestFacing();
 		this.worldFacing = !(entity instanceof AbstractChestBoat);
 		this.entityId = entity.getId();
+		this.boatChestFloor = (entity instanceof ChestRaft ? -2.1F : 3.0F) / 16.0F;
 		this.items = contents;
 		this.standing.extractFor(entity.level(), contents, ChestLayout.chestFrame(this.facing), entity.getId() * 31, Minecraft.getInstance().getItemModelResolver());
+	}
+
+	public float boatChestFloor() {
+		return this.boatChestFloor;
 	}
 
 	/**

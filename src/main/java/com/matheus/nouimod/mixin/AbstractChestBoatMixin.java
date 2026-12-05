@@ -14,6 +14,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.vehicle.boat.AbstractBoat;
 import net.minecraft.world.entity.vehicle.boat.AbstractChestBoat;
 import net.minecraft.world.entity.vehicle.boat.ChestBoat;
+import net.minecraft.world.entity.vehicle.boat.ChestRaft;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.ChestLidController;
@@ -29,7 +30,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
  * Chest boats: the back half (the chest) is used like a chest, without a screen; the front half
- * is for getting in. See {@link VehicleChests}. (Bamboo chest rafts keep vanilla's screen.)
+ * is for getting in. See {@link VehicleChests}. Bamboo chest rafts too.
  */
 @Mixin(AbstractChestBoat.class)
 public abstract class AbstractChestBoatMixin extends AbstractBoat implements NoUiVehicleChest {
@@ -76,7 +77,7 @@ public abstract class AbstractChestBoatMixin extends AbstractBoat implements NoU
 	@Override
 	public void tick() {
 		super.tick();
-		if (!((Object) this instanceof ChestBoat)) {
+		if (!this.nouimod$isOurs()) {
 			return;
 		}
 		if (this.level().isClientSide()) {
@@ -89,7 +90,7 @@ public abstract class AbstractChestBoatMixin extends AbstractBoat implements NoU
 
 	@Inject(method = "interact", at = @At("HEAD"), cancellable = true)
 	private void nouimod$interact(final Player player, final InteractionHand hand, final Vec3 location, final CallbackInfoReturnable<InteractionResult> cir) {
-		if (!((Object) this instanceof ChestBoat)) {
+		if (!this.nouimod$isOurs()) {
 			return;
 		}
 		if (VehicleChests.isBoatBackHalf(this, location)) {
@@ -99,6 +100,11 @@ public abstract class AbstractChestBoatMixin extends AbstractBoat implements NoU
 			cir.setReturnValue(InteractionResult.PASS);
 		}
 		// Otherwise vanilla: get in.
+	}
+
+	@Unique
+	private boolean nouimod$isOurs() {
+		return (Object) this instanceof ChestBoat || (Object) this instanceof ChestRaft;
 	}
 
 	@Inject(method = "addAdditionalSaveData", at = @At("TAIL"))
