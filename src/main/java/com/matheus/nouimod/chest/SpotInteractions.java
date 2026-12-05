@@ -19,7 +19,8 @@ import net.minecraft.world.phys.Vec3;
  * their mixins. These have no lid: their items always show, on whichever face points toward
  * the viewer (see {@link Spots}).
  * <ul>
- *   <li>Empty hand, looking at an item: take that stack.</li>
+ *   <li>Empty hand, looking at an item: take that stack. Sneaking: take every stack of that
+ *       item (as much as fits in your inventory).</li>
  *   <li>Holding something: put the stack in.</li>
  * </ul>
  */
@@ -42,7 +43,10 @@ public final class SpotInteractions {
 		if (slot < 0) {
 			return InteractionResult.PASS;
 		}
-		if (level instanceof ServerLevel serverLevel) {
+		if (level instanceof ServerLevel serverLevel && player.isSecondaryUseActive()) {
+			container.unpackLootTable(player);
+			ChestInteractions.takeAllLike(serverLevel, pos, java.util.List.of(container), container.getItem(slot), player);
+		} else if (level instanceof ServerLevel serverLevel) {
 			container.unpackLootTable(player);
 			ItemStack taken = container.removeItemNoUpdate(slot);
 			container.setChanged();

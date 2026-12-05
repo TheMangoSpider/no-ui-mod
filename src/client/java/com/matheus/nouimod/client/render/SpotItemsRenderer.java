@@ -1,5 +1,6 @@
 package com.matheus.nouimod.client.render;
 
+import com.matheus.nouimod.client.HoveredItem;
 import com.matheus.nouimod.chest.DispenserLayout;
 import com.matheus.nouimod.chest.HopperLayout;
 import com.matheus.nouimod.chest.SpotInteractions;
@@ -102,6 +103,11 @@ public class SpotItemsRenderer<T extends RandomizableContainerBlockEntity> imple
 		HitResult hit = Minecraft.getInstance().hitResult;
 		if (hit instanceof BlockHitResult blockHit && hit.getType() == HitResult.Type.BLOCK && blockHit.getBlockPos().equals(pos)) {
 			state.hoveredSlot = Spots.lookedAt(state.spots, eye, player.getViewVector(partialTicks), player.blockInteractionRange() + 1.0, container);
+		}
+		if (hit instanceof BlockHitResult blockHit && hit.getType() == HitResult.Type.BLOCK && blockHit.getBlockPos().equals(pos)) {
+			HoveredItem.set(pos.immutable(), state.hoveredSlot); // -1 between items: still "in" it
+		} else {
+			HoveredItem.clear(pos);
 		}
 	}
 

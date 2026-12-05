@@ -1,6 +1,7 @@
 package com.matheus.nouimod.client.render;
 
 import com.matheus.nouimod.chest.ChestLayout;
+import com.matheus.nouimod.client.HoveredItem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -86,14 +87,24 @@ public final class StandingItems {
 
 		// Which item is the player looking at? Same test the server uses to decide what a click takes.
 		HitResult hit = Minecraft.getInstance().hitResult;
+		boolean inside = false;
 		if (player != null && level != null && hit instanceof BlockHitResult blockHit && hit.getType() == HitResult.Type.BLOCK
 			&& isThisBlock(blockHit.getBlockPos(), pos, blockState)) {
-			ChestLayout.Hit looked = ChestLayout.lookedAt(
-				level, pos, blockState, eye, player.getViewVector(partialTicks), player.blockInteractionRange() + 1.0, contents
-			);
+			Vec3 look = player.getViewVector(partialTicks);
+			double reach = player.blockInteractionRange() + 1.0;
+			ChestLayout.Hit looked = ChestLayout.lookedAt(level, pos, blockState, eye, look, reach, contents);
 			if (looked != null && looked.pos().equals(pos)) {
 				this.hoveredSlot = looked.slot();
 			}
+			// Only while it's really open (contents given): aiming into it, on an item or a gap.
+			inside = looked != null || (contents.at(pos) != null && ChestLayout.looksInside(level, pos, blockState, eye, look, reach));
+		}
+		if (this.hoveredSlot >= 0) {
+			HoveredItem.set(pos.immutable(), this.hoveredSlot);
+		} else if (inside) {
+			HoveredItem.set(pos.immutable(), -1);
+		} else {
+			HoveredItem.clear(pos);
 		}
 	}
 

@@ -1,6 +1,7 @@
 package com.matheus.nouimod;
 
 import com.matheus.nouimod.chest.EnderChestSync;
+import com.matheus.nouimod.chest.SlotTakes;
 import com.matheus.nouimod.chest.VehicleChests;
 import com.matheus.nouimod.registry.JobSites;
 import com.matheus.nouimod.registry.ModBlocks;
@@ -29,6 +30,7 @@ public class NoUiMod implements ModInitializer {
 		JobSites.init();
 		EnderChestSync.init();
 		VehicleChests.init();
+		SlotTakes.init();
 
 		LOGGER.info("No-UI Mod loaded!");
 	}

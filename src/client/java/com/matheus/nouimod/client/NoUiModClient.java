@@ -41,5 +41,7 @@ public class NoUiModClient implements ClientModInitializer {
 		ClientEnderChest.init();
 		// Open chest boats' and chest minecarts' items, sent by the server, for drawing.
 		ClientVehicleChests.init();
+		// Hold right-click and sweep across items to grab each one.
+		SlideToTake.init();
 	}
 }

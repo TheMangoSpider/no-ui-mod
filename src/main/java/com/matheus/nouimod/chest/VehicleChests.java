@@ -36,7 +36,7 @@ import net.minecraft.world.phys.Vec3;
  * <ul>
  *   <li>Click the chest (a boat's back half, or anywhere on a minecart) to open the lid. The
  *       open chest turns to face you, and its items stand inside like in a chest.</li>
- *   <li>Open: empty hand on an item takes it; holding something puts it in; clicking outside
+ *   <li>Open: empty hand on an item takes it (sneaking: every stack of it); holding something puts it in; clicking outside
  *       the items, or sneaking, closes it.</li>
  *   <li>A boat's front half is for getting in, as always. Riding one, the inventory key still
  *       shows the boat's chest screen (the chest is behind you).</li>
@@ -56,12 +56,13 @@ public final class VehicleChests {
 	private VehicleChests() {
 	}
 
-	/** Taking the item in {@code slot}, worked out by the client. */
-	public record Take(int entityId, int slot) implements CustomPacketPayload {
+	/** Taking the item in {@code slot}, worked out by the client; with {@code all}, every stack of that item. */
+	public record Take(int entityId, int slot, boolean all) implements CustomPacketPayload {
 		public static final Type<Take> TYPE = new Type<>(NoUiMod.id("vehicle_chest_take"));
 		public static final StreamCodec<RegistryFriendlyByteBuf, Take> CODEC = StreamCodec.composite(
 			ByteBufCodecs.VAR_INT, Take::entityId,
 			ByteBufCodecs.VAR_INT, Take::slot,
+			ByteBufCodecs.BOOL, Take::all,
 			Take::new
 		);
 
@@ -98,7 +99,17 @@ public final class VehicleChests {
 			if (entity instanceof NoUiVehicleChest chest && chest.nouimod$isLidOpen() && entity instanceof Container items
 				&& !player.isSpectator() && player.isWithinEntityInteractionRange(entity, 2.0)
 				&& payload.slot() >= 0 && payload.slot() < Math.min(SLOTS, items.getContainerSize())) {
-				take(player.level(), entity, items, payload.slot(), player);
+				if (payload.all()) {
+					if (ChestInteractions.takeAll(List.of(items), items.getItem(payload.slot()), player)) {
+						playSound(player.level(), entity, SoundEvents.BUNDLE_REMOVE_ONE, 1.0F);
+						entity.gameEvent(GameEvent.BLOCK_CHANGE, player);
+						sync(entity, items, true);
+					} else {
+						playSound(player.level(), entity, SoundEvents.BUNDLE_INSERT_FAIL, 1.0F);
+					}
+				} else {
+					take(player.level(), entity, items, payload.slot(), player);
+				}
 			}
 		});
 	}

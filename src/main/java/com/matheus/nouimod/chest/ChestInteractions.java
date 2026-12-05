@@ -34,7 +34,8 @@ import net.minecraft.world.phys.Vec3;
  * from the mixins. "Lid" below means a barrel's open end too.
  * <ul>
  *   <li>Closed lid: any right-click opens it.</li>
- *   <li>Open lid, empty hand, looking at an item: take that stack.</li>
+ *   <li>Open lid, empty hand, looking at an item: take that stack. Sneaking: take every stack
+ *       of that item (as much as fits in your inventory).</li>
  *   <li>Open lid, empty hand, looking into the chest but between items: nothing (so a near miss
  *       doesn't shut the lid on you).</li>
  *   <li>Open lid, empty hand, clicking the outside of the chest, or sneaking: close it.</li>
@@ -200,18 +201,22 @@ public final class ChestInteractions {
 		if (contents.at(pos) == null) {
 			return InteractionResult.PASS;
 		}
-		if (open && !player.isSecondaryUseActive()) {
+		if (open) {
 			Vec3 eye = player.getEyePosition();
 			Vec3 look = player.getViewVector(1.0F);
 			double reach = player.blockInteractionRange() + 1.0;
 			ChestLayout.Hit hit = ChestLayout.lookedAt(level, pos, state, eye, look, reach, contents);
 			if (hit != null) {
 				if (level instanceof ServerLevel serverLevel) {
-					take(serverLevel, hit, contents.at(hit.pos()), player);
+					if (player.isSecondaryUseActive()) {
+						takeAllLike(serverLevel, hit.pos(), allContainers(pos, state, contents), contents.at(hit.pos()).getItem(hit.slot()), player);
+					} else {
+						take(serverLevel, hit, contents.at(hit.pos()), player);
+					}
 				}
 				return InteractionResult.SUCCESS;
 			}
-			if (ChestLayout.looksInside(level, pos, state, eye, look, reach)) {
+			if (!player.isSecondaryUseActive() && ChestLayout.looksInside(level, pos, state, eye, look, reach)) {
 				return InteractionResult.SUCCESS; // a near miss: don't close the lid on them
 			}
 		}
@@ -244,6 +249,59 @@ public final class ChestInteractions {
 			insert(serverLevel, pos, halves, stack, player);
 		}
 		return InteractionResult.SUCCESS;
+	}
+
+	/** This chest's containers: one, or both halves of a double chest (an ender chest's just once). */
+	private static List<Container> allContainers(final BlockPos pos, final BlockState state, final ChestLayout.Contents contents) {
+		List<Container> containers = new ArrayList<>();
+		for (BlockPos half : ChestLayout.halves(pos, state)) {
+			Container items = contents.at(half);
+			if (items != null && !containers.contains(items)) {
+				containers.add(items);
+			}
+		}
+		return containers;
+	}
+
+	/** Takes every stack of the same item as {@code like} (see {@link #takeAll}), with the sound. */
+	public static void takeAllLike(final ServerLevel level, final BlockPos pos, final List<Container> containers, final ItemStack like, final Player player) {
+		if (takeAll(containers, like, player)) {
+			level.playSound(null, pos, SoundEvents.BUNDLE_REMOVE_ONE, SoundSource.BLOCKS, 1.0F, 0.8F);
+			level.gameEvent(player, GameEvent.BLOCK_CHANGE, pos);
+		} else {
+			level.playSound(null, pos, SoundEvents.BUNDLE_INSERT_FAIL, SoundSource.BLOCKS, 1.0F, 1.0F);
+		}
+	}
+
+	/**
+	 * Moves every stack of the same item as {@code like} (same components too, like vanilla's
+	 * double-click) into the player's inventory, as much as fits; the rest stays put. Returns
+	 * whether anything moved. Also used for hoppers, dispensers and chest boats and minecarts.
+	 */
+	public static boolean takeAll(final List<Container> containers, final ItemStack like, final Player player) {
+		if (like.isEmpty()) {
+			return false;
+		}
+		ItemStack target = like.copy();
+		boolean moved = false;
+		for (Container items : containers) {
+			for (int slot = 0; slot < items.getContainerSize(); slot++) {
+				ItemStack inSlot = items.getItem(slot);
+				if (inSlot.isEmpty() || !ItemStack.isSameItemSameComponents(inSlot, target)) {
+					continue;
+				}
+				ItemStack moving = inSlot.copy();
+				player.getInventory().add(moving); // leaves in "moving" whatever didn't fit
+				moved |= moving.getCount() != inSlot.getCount();
+				items.setItem(slot, moving.isEmpty() ? ItemStack.EMPTY : moving);
+				if (!moving.isEmpty()) {
+					items.setChanged();
+					return moved; // inventory full
+				}
+			}
+			items.setChanged();
+		}
+		return moved;
 	}
 
 	private static void playLidSound(final ServerLevel level, final BlockPos[] halves, final SoundEvent sound) {

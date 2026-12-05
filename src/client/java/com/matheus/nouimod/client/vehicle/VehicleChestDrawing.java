@@ -2,6 +2,7 @@ package com.matheus.nouimod.client.vehicle;
 
 import com.matheus.nouimod.chest.ChestLayout;
 import com.matheus.nouimod.chest.NoUiVehicleChest;
+import com.matheus.nouimod.client.HoveredItem;
 import com.matheus.nouimod.client.render.StandingItems;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
@@ -118,6 +119,7 @@ public final class VehicleChestDrawing {
 		boolean targeted = minecraft.hitResult instanceof EntityHitResult hit && hit.getEntity().getId() == this.entityId;
 		if (!this.clickedOpen || !targeted || minecraft.player == null || this.items == null) {
 			VehicleChestAim.clear(this.entityId);
+			HoveredItem.clear(this.entityId);
 			return -1;
 		}
 		float partialTicks = minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(true);
@@ -136,6 +138,11 @@ public final class VehicleChestDrawing {
 		int slot = hit != null ? (int) hit[0] : -1;
 		boolean inside = hit != null || ChestLayout.looksInto(frame, BlockPos.ZERO, eyeLocal, eyeLocal.add(lookLocal.scale(reach)));
 		VehicleChestAim.set(this.entityId, slot, inside);
+		if (inside) {
+			HoveredItem.set(this.entityId, slot); // -1 between items: still in it
+		} else {
+			HoveredItem.clear(this.entityId);
+		}
 		return slot;
 	}
 }

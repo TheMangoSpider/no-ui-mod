@@ -14,7 +14,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
  * Right-clicking an item in an open chest boat's or chest minecart's chest with an empty hand
- * takes it. Only the client knows exactly where the moving chest is drawn, so it says which
+ * takes it (sneaking: every stack of that item). Only the client knows exactly where the moving chest is drawn, so it says which
  * item ({@link VehicleChests.Take}). A near miss inside the chest does nothing (so the lid
  * doesn't shut on you); everything else is a normal click on the boat or cart.
  */
@@ -29,14 +29,16 @@ public abstract class MinecraftVehicleChestMixin {
 		Minecraft minecraft = (Minecraft) (Object) this;
 		VehicleChestAim.Aim aim = VehicleChestAim.current();
 		if (aim == null || minecraft.player == null || minecraft.gui.screen() != null
-			|| !minecraft.player.getMainHandItem().isEmpty() || minecraft.player.isShiftKeyDown()) {
+			|| !minecraft.player.getMainHandItem().isEmpty()) {
 			return;
 		}
+		boolean sneaking = minecraft.player.isShiftKeyDown();
 		if (aim.slot() >= 0) {
-			ClientPlayNetworking.send(new VehicleChests.Take(aim.entityId(), aim.slot()));
+			// Sneaking takes every stack of that item.
+			ClientPlayNetworking.send(new VehicleChests.Take(aim.entityId(), aim.slot(), sneaking));
 			minecraft.player.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT, false);
-		} else if (!aim.inside()) {
-			return; // clicking the outside: a normal click (closes it)
+		} else if (!aim.inside() || sneaking) {
+			return; // clicking the outside, or sneaking: a normal click (closes it)
 		}
 		this.rightClickDelay = 4; // vanilla sets this first thing, but we cancel before it gets there
 		ci.cancel();
