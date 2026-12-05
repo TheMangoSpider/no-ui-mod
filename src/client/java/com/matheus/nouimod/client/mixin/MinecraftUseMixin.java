@@ -2,6 +2,8 @@ package com.matheus.nouimod.client.mixin;
 
 import com.matheus.nouimod.client.anvil.AnvilReadout;
 import com.matheus.nouimod.client.anvil.AnvilRenameScreen;
+import com.matheus.nouimod.beacon.BeaconInteractions;
+import com.matheus.nouimod.client.beacon.BeaconReadout;
 import com.matheus.nouimod.client.enchanting.EnchantingReadout;
 import com.matheus.nouimod.client.stonecutter.StonecutterHolograms;
 import com.matheus.nouimod.enchanting.EnchantingInteractions;
@@ -23,7 +25,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * <ul>
  *   <li>an anvil readout's name line starts typing a new name;</li>
  *   <li>a stonecutter's result hologram cuts one (sneaking: the whole stack);</li>
- *   <li>an enchanting table's offer enchants the item on the book with it.</li>
+ *   <li>an enchanting table's offer enchants the item on the book with it;</li>
+ *   <li>a beacon's power picks it (or unpicks it).</li>
  * </ul>
  */
 @Mixin(Minecraft.class)
@@ -48,6 +51,14 @@ public abstract class MinecraftUseMixin {
 		BlockPos table = EnchantingReadout.hoveredPos();
 		if (table != null && !minecraft.player.isSpectator()) {
 			ClientPlayNetworking.send(new EnchantingInteractions.Enchant(table, EnchantingReadout.hoveredOption()));
+			minecraft.player.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT, false);
+			this.rightClickDelay = 4; // vanilla sets this first thing, but we cancel before it gets there
+			ci.cancel();
+			return;
+		}
+		BeaconReadout.Aim power = BeaconReadout.current();
+		if (power != null && !minecraft.player.isSpectator()) {
+			ClientPlayNetworking.send(new BeaconInteractions.Select(power.pos(), power.secondary(), power.effect()));
 			minecraft.player.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT, false);
 			this.rightClickDelay = 4; // vanilla sets this first thing, but we cancel before it gets there
 			ci.cancel();

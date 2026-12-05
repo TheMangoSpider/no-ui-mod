@@ -1,6 +1,7 @@
 package com.matheus.nouimod.client;
 
 import com.matheus.nouimod.client.render.AnvilRenderer;
+import com.matheus.nouimod.client.render.BeaconPowersRenderer;
 import com.matheus.nouimod.client.render.CartographyTableRenderer;
 import com.matheus.nouimod.client.render.CrafterItemsRenderer;
 import com.matheus.nouimod.client.render.CraftingStationRenderer;
@@ -33,6 +34,8 @@ public class NoUiModClient implements ClientModInitializer {
 		BlockEntityRenderers.register(BlockEntityTypes.ENCHANTING_TABLE, EnchantingTableRenderer::new);
 		// Cartography tables: the map laid out on top.
 		BlockEntityRenderers.register(ModBlocks.CARTOGRAPHY_TABLE_ENTITY, CartographyTableRenderer::new);
+		// Beacons: vanilla's beam, plus the payment on the side and the powers readout.
+		BlockEntityRenderers.register(BlockEntityTypes.BEACON, BeaconPowersRenderer::new);
 		// Crafters' grids, locked cells and result holograms. (Vanilla has no renderer for crafters.)
 		BlockEntityRenderers.register(BlockEntityTypes.CRAFTER, CrafterItemsRenderer::new);
 	}

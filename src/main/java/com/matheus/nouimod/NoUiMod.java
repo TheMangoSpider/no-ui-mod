@@ -1,6 +1,7 @@
 package com.matheus.nouimod;
 
 import com.matheus.nouimod.anvil.AnvilInteractions;
+import com.matheus.nouimod.beacon.BeaconInteractions;
 import com.matheus.nouimod.enchanting.EnchantingInteractions;
 import com.matheus.nouimod.registry.JobSites;
 import com.matheus.nouimod.registry.ModBlocks;
@@ -31,6 +32,7 @@ public class NoUiMod implements ModInitializer {
 		AnvilInteractions.init();
 		StonecutterInteractions.init();
 		EnchantingInteractions.init();
+		BeaconInteractions.init();
 
 		LOGGER.info("No-UI Mod loaded!");
 	}
