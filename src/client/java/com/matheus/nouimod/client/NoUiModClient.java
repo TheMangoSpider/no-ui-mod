@@ -7,6 +7,7 @@ import com.matheus.nouimod.client.render.ChestItemsRenderer;
 import com.matheus.nouimod.client.render.CraftingStationRenderer;
 import com.matheus.nouimod.client.render.FurnaceStationRenderer;
 import com.matheus.nouimod.client.render.SpotItemsRenderer;
+import com.matheus.nouimod.client.vehicle.ClientVehicleChests;
 import com.matheus.nouimod.client.render.ShulkerItemsRenderer;
 import com.matheus.nouimod.registry.ModBlocks;
 import net.fabricmc.api.ClientModInitializer;
@@ -38,5 +39,7 @@ public class NoUiModClient implements ClientModInitializer {
 		BlockEntityRenderers.register(BlockEntityTypes.BARREL, BarrelItemsRenderer::new);
 		// Your own ender chest items, sent by the server, for drawing inside open ender chests.
 		ClientEnderChest.init();
+		// Open chest boats' and chest minecarts' items, sent by the server, for drawing.
+		ClientVehicleChests.init();
 	}
 }

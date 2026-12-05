@@ -3,8 +3,15 @@
 	"package": "com.matheus.nouimod.client.mixin",
 	"compatibilityLevel": "JAVA_25",
 	"client": [
+		"AbstractBoatModelMixin",
+		"AbstractBoatRendererMixin",
+		"AbstractMinecartRendererMixin",
+		"BoatRendererMixin",
+		"BoatRenderStateMixin",
 		"EntityRenderDispatcherAccessor",
 		"ExampleClientMixin",
+		"MinecartRenderStateMixin",
+		"MinecraftVehicleChestMixin",
 		"ShulkerBoxModelMixin"
 	],
 	"injectors": {

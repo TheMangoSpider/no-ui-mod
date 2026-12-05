@@ -277,6 +277,19 @@ public final class ChestInteractions {
 			level.playSound(null, pos, SoundEvents.BUNDLE_INSERT_FAIL, SoundSource.BLOCKS, 1.0F, 1.0F);
 			return;
 		}
+		if (!insertStack(halves, fromHand, player)) {
+			level.playSound(null, pos, SoundEvents.BUNDLE_INSERT_FAIL, SoundSource.BLOCKS, 1.0F, 1.0F);
+			return;
+		}
+		level.playSound(null, pos, SoundEvents.BUNDLE_INSERT, SoundSource.BLOCKS, 1.0F, 1.0F);
+		level.gameEvent(player, GameEvent.BLOCK_CHANGE, pos);
+	}
+
+	/**
+	 * Moves as much of the held stack in as fits (see {@link #insert}), without any sound.
+	 * Returns false if there was no room at all. Also used for chest boats and chest minecarts.
+	 */
+	public static boolean insertStack(final List<Container> halves, final ItemStack fromHand, final Player player) {
 		// Slots in fill order: row by row, and within a row across every half from left to right.
 		List<int[]> order = new ArrayList<>(); // {half index, slot}
 		for (int row = 0; row < ChestLayout.ROWS; row++) {
@@ -297,8 +310,7 @@ public final class ChestInteractions {
 			}
 		}
 		if (room <= 0) {
-			level.playSound(null, pos, SoundEvents.BUNDLE_INSERT_FAIL, SoundSource.BLOCKS, 1.0F, 1.0F);
-			return;
+			return false;
 		}
 		ItemStack moving = fromHand.consumeAndReturn(Math.min(room, fromHand.getCount()), player);
 
@@ -321,7 +333,6 @@ public final class ChestInteractions {
 		for (Container items : halves) {
 			items.setChanged();
 		}
-		level.playSound(null, pos, SoundEvents.BUNDLE_INSERT, SoundSource.BLOCKS, 1.0F, 1.0F);
-		level.gameEvent(player, GameEvent.BLOCK_CHANGE, pos);
+		return true;
 	}
 }

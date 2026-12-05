@@ -3,6 +3,7 @@
 	"package": "com.matheus.nouimod.mixin",
 	"compatibilityLevel": "JAVA_25",
 	"mixins": [
+		"AbstractChestBoatMixin",
 		"BarrelBlockEntityMixin",
 		"BarrelBlockMixin",
 		"ChestBlockEntityMixin",
@@ -14,6 +15,7 @@
 		"ExampleMixin",
 		"HopperBlockEntityMixin",
 		"HopperBlockMixin",
+		"MinecartChestMixin",
 		"PoiTypeMixin",
 		"PoiTypesInvoker",
 		"ShulkerBoxBlockEntityMixin",

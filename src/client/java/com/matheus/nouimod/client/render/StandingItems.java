@@ -97,6 +97,35 @@ public final class StandingItems {
 		}
 	}
 
+	/**
+	 * Copies what to draw for a chest that isn't a block (on a chest boat or minecart), drawn in
+	 * its own block space with {@code frame}. Which item is looked at is set later, with
+	 * {@link #setHoveredSlot}, once the chest's exact place on screen is known.
+	 */
+	public void extractFor(final Level level, final Container items, final ChestLayout.Frame frame, final int seed, final ItemModelResolver resolver) {
+		this.show = true;
+		this.hoveredSlot = -1;
+		this.frame = frame;
+		for (int slot = 0; slot < SLOTS; slot++) {
+			ItemStack stack = slot < items.getContainerSize() ? items.getItem(slot) : ItemStack.EMPTY;
+			resolver.updateForTopItem(this.items[slot], stack, ItemDisplayContext.FIXED, level, null, seed + slot);
+			this.counts[slot] = stack.getCount();
+			this.offsets[slot] = ChestLayout.slotOffset(frame, slot);
+		}
+	}
+
+	/** Lays the items out again in another frame (a minecart's chest only knows its frame when drawn). */
+	public void reframe(final ChestLayout.Frame frame) {
+		this.frame = frame;
+		for (int slot = 0; slot < SLOTS; slot++) {
+			this.offsets[slot] = ChestLayout.slotOffset(frame, slot);
+		}
+	}
+
+	public void setHoveredSlot(final int slot) {
+		this.hoveredSlot = slot;
+	}
+
 	/** True for this block and, in a double chest, its other half. */
 	private static boolean isThisBlock(final BlockPos target, final BlockPos pos, final BlockState state) {
 		for (BlockPos half : ChestLayout.halves(pos, state)) {

@@ -122,6 +122,9 @@ public final class ChestLayout {
 			);
 		}
 		Direction facing = state.getValue(BlockStateProperties.HORIZONTAL_FACING);
+		if (!isDouble(state)) {
+			return chestFrame(facing);
+		}
 		Direction right = facing.getCounterClockWise();
 		// On each half of a double chest the dark square runs 13 pixels, from its 2-pixel rim
 		// right up to the middle of the double chest.
@@ -135,6 +138,14 @@ public final class ChestLayout {
 			}
 		}
 		return new Frame(right, Direction.UP, facing, CHEST_FLOOR, from, to, false, ITEM_SCALE, HIT_PADDING);
+	}
+
+	/**
+	 * The frame for a single chest facing {@code facing}. Also used for the chests on chest boats
+	 * and chest minecarts, drawn as a chest block (see {@code VehicleChests}).
+	 */
+	public static Frame chestFrame(final Direction facing) {
+		return new Frame(facing.getCounterClockWise(), Direction.UP, facing, CHEST_FLOOR, -HALF_WIDTH, HALF_WIDTH, false, ITEM_SCALE, HIT_PADDING);
 	}
 
 	/**
@@ -212,33 +223,51 @@ public final class ChestLayout {
 			if (halfState.getBlock() != state.getBlock() || items == null) {
 				continue;
 			}
-			Frame frame = frame(level, half, halfState);
-			// A grid item's clickable area is its whole cell (cells don't overlap); a standing
-			// item's is the item plus padding.
-			double halfAcross = frame.flat() ? BARREL_HALF_WIDTH / BARREL_COLUMNS : frame.itemScale() / 2.0 + frame.hitPadding();
-			double halfUp = frame.flat() ? BARREL_HALF_WIDTH / BARREL_ROWS : frame.itemScale() / 2.0 + frame.hitPadding();
-			Vec3 right = Vec3.atLowerCornerOf(frame.right().getUnitVec3i());
-			Vec3 up = Vec3.atLowerCornerOf(frame.up().getUnitVec3i());
-			Vec3 front = Vec3.atLowerCornerOf(frame.front().getUnitVec3i());
-			double facingAmount = look.dot(front);
-			if (Math.abs(facingAmount) < 1.0E-6) {
-				continue; // looking exactly side-on: can't pass through any of them
+			double[] hit = slotHit(frame(level, half, halfState), half, items, eye, look, bestDistance);
+			if (hit != null) {
+				best = new Hit(half, (int) hit[0]);
+				bestDistance = hit[1];
 			}
-			for (int slot = 0; slot < Math.min(COLUMNS * ROWS, items.getContainerSize()); slot++) {
-				if (items.getItem(slot).isEmpty()) {
-					continue;
-				}
-				float[] offset = slotOffset(frame, slot);
-				Vec3 centre = frame.toWorld(half, offset[0], offset[1], offset[2]);
-				double distance = centre.subtract(eye).dot(front) / facingAmount;
-				if (distance < 0.0 || distance >= bestDistance) {
-					continue;
-				}
-				Vec3 fromCentre = eye.add(look.scale(distance)).subtract(centre);
-				if (Math.abs(fromCentre.dot(right)) <= halfAcross && Math.abs(fromCentre.dot(up)) <= halfUp) {
-					best = new Hit(half, slot);
-					bestDistance = distance;
-				}
+		}
+		return best;
+	}
+
+	/**
+	 * The nearest non-empty item in one block's frame that the line of sight passes through,
+	 * closer than {@code maxDistance}: {slot, distance}, or null. {@code half} is where the
+	 * block is; for a chest drawn somewhere else (on a boat or minecart) pass
+	 * {@link BlockPos#ZERO} and give the eye and look in that chest's own block space.
+	 */
+	public static double @Nullable [] slotHit(
+		final Frame frame, final BlockPos half, final Container items, final Vec3 eye, final Vec3 look, final double maxDistance
+	) {
+		// A grid item's clickable area is its whole cell (cells don't overlap); a standing
+		// item's is the item plus padding.
+		double halfAcross = frame.flat() ? BARREL_HALF_WIDTH / BARREL_COLUMNS : frame.itemScale() / 2.0 + frame.hitPadding();
+		double halfUp = frame.flat() ? BARREL_HALF_WIDTH / BARREL_ROWS : frame.itemScale() / 2.0 + frame.hitPadding();
+		Vec3 right = Vec3.atLowerCornerOf(frame.right().getUnitVec3i());
+		Vec3 up = Vec3.atLowerCornerOf(frame.up().getUnitVec3i());
+		Vec3 front = Vec3.atLowerCornerOf(frame.front().getUnitVec3i());
+		double facingAmount = look.dot(front);
+		if (Math.abs(facingAmount) < 1.0E-6) {
+			return null; // looking exactly side-on: can't pass through any of them
+		}
+		double[] best = null;
+		double bestDistance = maxDistance;
+		for (int slot = 0; slot < Math.min(COLUMNS * ROWS, items.getContainerSize()); slot++) {
+			if (items.getItem(slot).isEmpty()) {
+				continue;
+			}
+			float[] offset = slotOffset(frame, slot);
+			Vec3 centre = frame.toWorld(half, offset[0], offset[1], offset[2]);
+			double distance = centre.subtract(eye).dot(front) / facingAmount;
+			if (distance < 0.0 || distance >= bestDistance) {
+				continue;
+			}
+			Vec3 fromCentre = eye.add(look.scale(distance)).subtract(centre);
+			if (Math.abs(fromCentre.dot(right)) <= halfAcross && Math.abs(fromCentre.dot(up)) <= halfUp) {
+				best = new double[] {slot, distance};
+				bestDistance = distance;
 			}
 		}
 		return best;
@@ -256,27 +285,35 @@ public final class ChestLayout {
 			if (halfState.getBlock() != state.getBlock()) {
 				continue;
 			}
-			Frame frame = frame(level, half, halfState);
-			// The space is lined up with the world's axes, so two opposite corners make the box.
-			AABB inside;
-			if (frame.flat()) {
-				// A thin slab over the part of the barrel's end the grid covers.
-				inside = new AABB(
-					frame.toWorld(half, frame.from(), -BARREL_HALF_WIDTH, frame.floor()),
-					frame.toWorld(half, frame.to(), BARREL_HALF_WIDTH, frame.floor() + 2.0 * PX)
-				);
-			} else {
-				double top = frame.floor() + ROW_LIFT[0] + ITEM_SCALE + HIT_PADDING;
-				inside = new AABB(
-					frame.toWorld(half, frame.from(), frame.floor(), -HALF_WIDTH),
-					frame.toWorld(half, frame.to(), top, HALF_WIDTH)
-				);
-			}
-			if (inside.contains(eye) || inside.clip(eye, end).isPresent()) {
+			if (looksInto(frame(level, half, halfState), half, eye, end)) {
 				return true;
 			}
 		}
 		return false;
+	}
+
+	/**
+	 * Whether the line of sight from {@code eye} to {@code end} goes into the space where one
+	 * block's items stand. Like {@link #slotHit}, {@code half} may be {@link BlockPos#ZERO} with
+	 * the eye in a chest's own block space.
+	 */
+	public static boolean looksInto(final Frame frame, final BlockPos half, final Vec3 eye, final Vec3 end) {
+		// The space is lined up with the block's axes, so two opposite corners make the box.
+		AABB inside;
+		if (frame.flat()) {
+			// A thin slab over the part of the barrel's end the grid covers.
+			inside = new AABB(
+				frame.toWorld(half, frame.from(), -BARREL_HALF_WIDTH, frame.floor()),
+				frame.toWorld(half, frame.to(), BARREL_HALF_WIDTH, frame.floor() + 2.0 * PX)
+			);
+		} else {
+			double top = frame.floor() + ROW_LIFT[0] + ITEM_SCALE + HIT_PADDING;
+			inside = new AABB(
+				frame.toWorld(half, frame.from(), frame.floor(), -HALF_WIDTH),
+				frame.toWorld(half, frame.to(), top, HALF_WIDTH)
+			);
+		}
+		return inside.contains(eye) || inside.clip(eye, end).isPresent();
 	}
 
 	/** This block, plus its other half if it's a double chest. The left half (as seen from the front) comes first. */
