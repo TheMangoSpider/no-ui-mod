@@ -4,6 +4,7 @@ import com.matheus.nouimod.client.render.AnvilRenderer;
 import com.matheus.nouimod.client.render.CrafterItemsRenderer;
 import com.matheus.nouimod.client.render.CraftingStationRenderer;
 import com.matheus.nouimod.client.render.FurnaceStationRenderer;
+import com.matheus.nouimod.client.render.GrindstoneRenderer;
 import com.matheus.nouimod.client.render.SmithingStationRenderer;
 import com.matheus.nouimod.registry.ModBlocks;
 import net.fabricmc.api.ClientModInitializer;
@@ -21,6 +22,8 @@ public class NoUiModClient implements ClientModInitializer {
 		BlockEntityRenderers.register(ModBlocks.SMITHING_STATION_ENTITY, SmithingStationRenderer::new);
 		// Anvils' items and their readout (cost, durability, enchantments, name).
 		BlockEntityRenderers.register(ModBlocks.ANVIL_ENTITY, AnvilRenderer::new);
+		// Grindstones' items, on whichever part faces you.
+		BlockEntityRenderers.register(ModBlocks.GRINDSTONE_ENTITY, GrindstoneRenderer::new);
 		// Crafters' grids, locked cells and result holograms. (Vanilla has no renderer for crafters.)
 		BlockEntityRenderers.register(BlockEntityTypes.CRAFTER, CrafterItemsRenderer::new);
 	}

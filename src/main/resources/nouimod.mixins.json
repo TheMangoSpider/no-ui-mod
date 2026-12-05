@@ -8,6 +8,7 @@
 		"CrafterBlockEntityMixin",
 		"CrafterBlockMixin",
 		"ExampleMixin",
+		"GrindstoneBlockMixin",
 		"PoiTypeMixin",
 		"PoiTypesInvoker"
 	],

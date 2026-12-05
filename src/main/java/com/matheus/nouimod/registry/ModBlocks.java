@@ -2,6 +2,7 @@ package com.matheus.nouimod.registry;
 
 import com.matheus.nouimod.NoUiMod;
 import com.matheus.nouimod.anvil.AnvilBlockEntity;
+import com.matheus.nouimod.grindstone.GrindstoneBlockEntity;
 import com.matheus.nouimod.block.CraftingStationBlock;
 import com.matheus.nouimod.block.entity.CraftingStationBlockEntity;
 import com.matheus.nouimod.block.FurnaceStationBlock;
@@ -95,6 +96,13 @@ public final class ModBlocks {
 		BuiltInRegistries.BLOCK_ENTITY_TYPE,
 		NoUiMod.id("anvil"),
 		new BlockEntityType<>(AnvilBlockEntity::new, Set.of(Blocks.ANVIL, Blocks.CHIPPED_ANVIL, Blocks.DAMAGED_ANVIL))
+	);
+
+	/** Vanilla grindstones get one of these to hold the items on them. */
+	public static final BlockEntityType<GrindstoneBlockEntity> GRINDSTONE_ENTITY = Registry.register(
+		BuiltInRegistries.BLOCK_ENTITY_TYPE,
+		NoUiMod.id("grindstone"),
+		new BlockEntityType<>(GrindstoneBlockEntity::new, Set.of(Blocks.GRINDSTONE))
 	);
 
 	/** One block entity type for all three: they only differ in their block's {@link FurnaceStationBlock.Kind}. */
