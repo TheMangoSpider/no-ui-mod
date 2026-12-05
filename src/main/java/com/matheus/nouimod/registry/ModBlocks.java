@@ -2,6 +2,7 @@ package com.matheus.nouimod.registry;
 
 import com.matheus.nouimod.NoUiMod;
 import com.matheus.nouimod.anvil.AnvilBlockEntity;
+import com.matheus.nouimod.cartography.CartographyTableBlockEntity;
 import com.matheus.nouimod.grindstone.GrindstoneBlockEntity;
 import com.matheus.nouimod.stonecutter.StonecutterBlockEntity;
 import com.matheus.nouimod.block.CraftingStationBlock;
@@ -111,6 +112,13 @@ public final class ModBlocks {
 		BuiltInRegistries.BLOCK_ENTITY_TYPE,
 		NoUiMod.id("stonecutter"),
 		new BlockEntityType<>(StonecutterBlockEntity::new, Set.of(Blocks.STONECUTTER))
+	);
+
+	/** Vanilla cartography tables get one of these to hold the map laid on top. */
+	public static final BlockEntityType<CartographyTableBlockEntity> CARTOGRAPHY_TABLE_ENTITY = Registry.register(
+		BuiltInRegistries.BLOCK_ENTITY_TYPE,
+		NoUiMod.id("cartography_table"),
+		new BlockEntityType<>(CartographyTableBlockEntity::new, Set.of(Blocks.CARTOGRAPHY_TABLE))
 	);
 
 	/** One block entity type for all three: they only differ in their block's {@link FurnaceStationBlock.Kind}. */

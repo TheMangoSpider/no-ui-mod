@@ -1,5 +1,6 @@
 package com.matheus.nouimod.stonecutter;
 
+import com.matheus.nouimod.util.AddedBlockEntities;
 import com.matheus.nouimod.registry.ModBlocks;
 import com.mojang.logging.LogUtils;
 import net.minecraft.core.BlockPos;
@@ -122,6 +123,7 @@ public class StonecutterBlockEntity extends BlockEntity {
 	protected void loadAdditional(final ValueInput input) {
 		super.loadAdditional(input);
 		this.input = input.read("Input", ItemStack.OPTIONAL_CODEC).orElse(ItemStack.EMPTY);
+		AddedBlockEntities.redrawOnClient(this);
 	}
 
 	@Override

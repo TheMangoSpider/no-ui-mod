@@ -1,5 +1,6 @@
 package com.matheus.nouimod.anvil;
 
+import com.matheus.nouimod.util.AddedBlockEntities;
 import com.matheus.nouimod.mixin.AnvilMenuAccess;
 import com.matheus.nouimod.registry.ModBlocks;
 import com.mojang.logging.LogUtils;
@@ -206,6 +207,7 @@ public class AnvilBlockEntity extends BlockEntity {
 		this.result = input.read("Result", ItemStack.OPTIONAL_CODEC).orElse(ItemStack.EMPTY);
 		this.cost = input.getIntOr("Cost", 0);
 		this.materialCost = input.getIntOr("MaterialCost", 0);
+		AddedBlockEntities.redrawOnClient(this);
 	}
 
 	@Override

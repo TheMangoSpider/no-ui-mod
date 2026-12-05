@@ -1,6 +1,7 @@
 package com.matheus.nouimod.client;
 
 import com.matheus.nouimod.client.render.AnvilRenderer;
+import com.matheus.nouimod.client.render.CartographyTableRenderer;
 import com.matheus.nouimod.client.render.CrafterItemsRenderer;
 import com.matheus.nouimod.client.render.CraftingStationRenderer;
 import com.matheus.nouimod.client.render.EnchantingTableRenderer;
@@ -30,6 +31,8 @@ public class NoUiModClient implements ClientModInitializer {
 		BlockEntityRenderers.register(ModBlocks.STONECUTTER_ENTITY, StonecutterRenderer::new);
 		// Enchanting tables: vanilla's book, plus the item on it, the lapis and the offers readout.
 		BlockEntityRenderers.register(BlockEntityTypes.ENCHANTING_TABLE, EnchantingTableRenderer::new);
+		// Cartography tables: the map laid out on top.
+		BlockEntityRenderers.register(ModBlocks.CARTOGRAPHY_TABLE_ENTITY, CartographyTableRenderer::new);
 		// Crafters' grids, locked cells and result holograms. (Vanilla has no renderer for crafters.)
 		BlockEntityRenderers.register(BlockEntityTypes.CRAFTER, CrafterItemsRenderer::new);
 	}

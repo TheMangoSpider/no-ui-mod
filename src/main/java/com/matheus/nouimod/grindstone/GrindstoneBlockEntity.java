@@ -1,5 +1,6 @@
 package com.matheus.nouimod.grindstone;
 
+import com.matheus.nouimod.util.AddedBlockEntities;
 import com.matheus.nouimod.registry.ModBlocks;
 import com.mojang.logging.LogUtils;
 import net.minecraft.core.BlockPos;
@@ -165,6 +166,7 @@ public class GrindstoneBlockEntity extends BlockEntity {
 		super.loadAdditional(input);
 		this.items.setItem(0, input.read("First", ItemStack.OPTIONAL_CODEC).orElse(ItemStack.EMPTY));
 		this.items.setItem(1, input.read("Second", ItemStack.OPTIONAL_CODEC).orElse(ItemStack.EMPTY));
+		AddedBlockEntities.redrawOnClient(this);
 	}
 
 	@Override

@@ -5,6 +5,7 @@
 	"mixins": [
 		"AnvilBlockMixin",
 		"AnvilMenuAccess",
+		"CartographyTableBlockMixin",
 		"CrafterBlockEntityMixin",
 		"CrafterBlockMixin",
 		"EnchantingTableBlockEntityMixin",
