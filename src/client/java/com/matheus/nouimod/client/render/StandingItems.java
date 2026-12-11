@@ -46,6 +46,7 @@ public final class StandingItems {
 	private final float[][] offsets = new float[SLOTS][];
 	/** The slot the player is looking at, or -1. */
 	private int hoveredSlot = -1;
+	private boolean offsetsReady;
 
 	public StandingItems() {
 		for (int slot = 0; slot < SLOTS; slot++) {
@@ -75,14 +76,13 @@ public final class StandingItems {
 		BlockState blockState = blockEntity.getBlockState();
 		LocalPlayer player = Minecraft.getInstance().player;
 		Vec3 eye = player != null ? player.getEyePosition(partialTicks) : Vec3.atCenterOf(pos);
-		this.frame = ChestLayout.frame(level, pos, blockState);
+		this.reframe(ChestLayout.frame(level, pos, blockState));
 
 		int seed = (int) pos.asLong();
 		for (int slot = 0; slot < SLOTS; slot++) {
 			ItemStack stack = slot < items.getContainerSize() ? items.getItem(slot) : ItemStack.EMPTY;
 			resolver.updateForTopItem(this.items[slot], stack, ItemDisplayContext.FIXED, level, null, seed + slot);
 			this.counts[slot] = stack.getCount();
-			this.offsets[slot] = ChestLayout.slotOffset(this.frame, slot);
 		}
 
 		// Which item is the player looking at? Same test the server uses to decide what a click takes.
@@ -116,21 +116,24 @@ public final class StandingItems {
 	public void extractFor(final Level level, final Container items, final ChestLayout.Frame frame, final int seed, final ItemModelResolver resolver) {
 		this.show = true;
 		this.hoveredSlot = -1;
-		this.frame = frame;
+		this.reframe(frame);
 		for (int slot = 0; slot < SLOTS; slot++) {
 			ItemStack stack = slot < items.getContainerSize() ? items.getItem(slot) : ItemStack.EMPTY;
 			resolver.updateForTopItem(this.items[slot], stack, ItemDisplayContext.FIXED, level, null, seed + slot);
 			this.counts[slot] = stack.getCount();
-			this.offsets[slot] = ChestLayout.slotOffset(frame, slot);
 		}
 	}
 
 	/** Lays the items out again in another frame (a minecart's chest only knows its frame when drawn). */
 	public void reframe(final ChestLayout.Frame frame) {
+		if (this.offsetsReady && this.frame.equals(frame)) {
+			return;
+		}
 		this.frame = frame;
 		for (int slot = 0; slot < SLOTS; slot++) {
 			this.offsets[slot] = ChestLayout.slotOffset(frame, slot);
 		}
+		this.offsetsReady = true;
 	}
 
 	public void setHoveredSlot(final int slot) {

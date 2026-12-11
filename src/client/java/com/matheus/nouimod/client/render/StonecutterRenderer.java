@@ -54,6 +54,7 @@ public class StonecutterRenderer implements BlockEntityRenderer<StonecutterBlock
 		public final ItemStackRenderState input = new ItemStackRenderState();
 		public int inputCount;
 		public final List<ItemStackRenderState> options = new ArrayList<>();
+		public final List<ItemStack> results = new ArrayList<>();
 		public int optionCount;
 		public List<StonecutterHolograms.Spot> spots = List.of();
 		public int hovered = -1;
@@ -85,6 +86,7 @@ public class StonecutterRenderer implements BlockEntityRenderer<StonecutterBlock
 		BlockPos pos = stonecutter.getBlockPos();
 		ItemStack input = stonecutter.input();
 		state.input.clear();
+		state.results.clear();
 		state.optionCount = 0;
 		state.spots = List.of();
 		state.hovered = -1;
@@ -101,7 +103,7 @@ public class StonecutterRenderer implements BlockEntityRenderer<StonecutterBlock
 		// What it can be cut into, in the vanilla screen's order (the server goes by the same order).
 		List<SelectableRecipe.SingleInputEntry<StonecutterRecipe>> entries = level.recipeAccess().stonecutterRecipes().selectByInput(input).entries();
 		ContextMap context = SlotDisplayContext.fromLevel(level);
-		List<ItemStack> results = new ArrayList<>(entries.size());
+		List<ItemStack> results = state.results;
 		for (SelectableRecipe.SingleInputEntry<StonecutterRecipe> entry : entries) {
 			results.add(entry.recipe().optionDisplay().resolveForFirstStack(context));
 		}

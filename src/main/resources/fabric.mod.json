@@ -3,9 +3,9 @@
 	"id": "nouimod",
 	"version": "${version}",
 	"name": "No-UI Mod",
-	"description": "My first Minecraft mod.",
+	"description": "Mod that removes the UI from functional blocks in minecraft for a more immersive experience, (also adds functionality to fletching_table). Individual blocks can be disabled in the config. (Fabric API required)",
 	"authors": [
-		"Matheus"
+		"Mango"
 	],
 	"contact": {
 		"homepage": "",
