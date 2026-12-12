@@ -2,6 +2,7 @@ package com.matheus.nouimod.client.render;
 
 import com.matheus.nouimod.chest.ChestLayout;
 import com.matheus.nouimod.client.HoveredItem;
+import com.matheus.nouimod.config.NoUiConfig;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -17,6 +18,10 @@ import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BarrelBlockEntity;
+import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.minecraft.world.level.block.entity.EnderChestBlockEntity;
+import net.minecraft.world.level.block.entity.ShulkerBoxBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
@@ -46,6 +51,7 @@ public final class StandingItems {
 	private final float[][] offsets = new float[SLOTS][];
 	/** The slot the player is looking at, or -1. */
 	private int hoveredSlot = -1;
+	private float itemSizeMultiplier = 1.0F;
 	private boolean offsetsReady;
 
 	public StandingItems() {
@@ -77,6 +83,15 @@ public final class StandingItems {
 		LocalPlayer player = Minecraft.getInstance().player;
 		Vec3 eye = player != null ? player.getEyePosition(partialTicks) : Vec3.atCenterOf(pos);
 		this.reframe(ChestLayout.frame(level, pos, blockState));
+		if (blockEntity instanceof BarrelBlockEntity) {
+			this.itemSizeMultiplier = (float) (NoUiConfig.barrelItemSize() * PX) / this.frame.itemScale();
+		} else if (blockEntity instanceof ShulkerBoxBlockEntity) {
+			this.itemSizeMultiplier = (float) (NoUiConfig.shulkerItemSize() * PX) / this.frame.itemScale();
+		} else if (blockEntity instanceof ChestBlockEntity || blockEntity instanceof EnderChestBlockEntity) {
+			this.itemSizeMultiplier = (float) (NoUiConfig.chestItemSize() * PX) / this.frame.itemScale();
+		} else {
+			this.itemSizeMultiplier = 1.0F;
+		}
 
 		int seed = (int) pos.asLong();
 		for (int slot = 0; slot < SLOTS; slot++) {
@@ -120,6 +135,7 @@ public final class StandingItems {
 		this.show = true;
 		this.hoveredSlot = -1;
 		this.reframe(frame);
+		this.itemSizeMultiplier = (float) (NoUiConfig.chestItemSize() * PX) / this.frame.itemScale();
 		for (int slot = 0; slot < SLOTS; slot++) {
 			ItemStack stack = slot < items.getContainerSize() ? items.getItem(slot) : ItemStack.EMPTY;
 			resolver.updateForTopItem(this.items[slot], stack, ItemDisplayContext.FIXED, level, null, seed + slot);
@@ -171,7 +187,7 @@ public final class StandingItems {
 			}
 			float[] offset = this.offsets[slot];
 			boolean hovered = slot == this.hoveredSlot;
-			float scale = hovered ? HOVERED_SCALE : this.frame.itemScale();
+			float scale = (hovered ? HOVERED_SCALE : this.frame.itemScale()) * this.itemSizeMultiplier;
 			// Standing items lift up when looked at; flat ones (on a barrel) just pop out of the face.
 			float lift = hovered && !this.frame.flat() ? HOVERED_LIFT : 0.0F;
 			float out = hovered ? HOVERED_OUT : 0.0F;

@@ -189,7 +189,7 @@ public final class ChestLayout {
 		int row = slot / COLUMNS;
 		int column = slot % COLUMNS;
 		float across = frame.from() + (column + 0.5F) * (frame.to() - frame.from()) / COLUMNS;
-		float up = frame.floor() + ROW_LIFT[row] + ITEM_SCALE / 2.0F;
+		float up = frame.floor() + ROW_LIFT[row] + frame.itemScale() / 2.0F;
 		float out = ROW_OUT[row] + column * COLUMN_STAGGER;
 		return new float[] {across, up, out};
 	}
@@ -307,7 +307,7 @@ public final class ChestLayout {
 				frame.toWorld(half, frame.to(), BARREL_HALF_WIDTH, frame.floor() + 2.0 * PX)
 			);
 		} else {
-			double top = frame.floor() + ROW_LIFT[0] + ITEM_SCALE + HIT_PADDING;
+			double top = frame.floor() + ROW_LIFT[0] + frame.itemScale() + HIT_PADDING;
 			inside = new AABB(
 				frame.toWorld(half, frame.from(), frame.floor(), -HALF_WIDTH),
 				frame.toWorld(half, frame.to(), top, HALF_WIDTH)

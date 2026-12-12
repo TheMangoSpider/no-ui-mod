@@ -4,6 +4,7 @@ import com.matheus.nouimod.config.Machine;
 import com.matheus.nouimod.config.NoUiConfig;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.OptionInstance;
 import net.minecraft.client.gui.screens.Screen;
@@ -14,8 +15,8 @@ import net.minecraft.network.chat.Component;
  * The mod's settings: an on/off switch for every machine, grouped like the mod (storage,
  * workstations, shortcuts). Built from vanilla's own options screen. Opened from Mod Menu.
  *
- * <p>Changes are saved to {@code config/nouimod.json} and take effect at once in singleplayer.
- * On a server, the server's own config decides; this only changes your singleplayer worlds.
+ * <p>Changes are saved to {@code config/nouimod.json}. On a server, its config controls machine
+ * switches; chest, barrel and shulker item sizes remain local visual preferences.
  */
 public class NoUiConfigScreen extends OptionsSubScreen {
 	public NoUiConfigScreen(final Screen parent) {
@@ -40,8 +41,28 @@ public class NoUiConfigScreen extends OptionsSubScreen {
 					));
 				}
 			}
+			if (group == Machine.Group.STORAGE) {
+				switches.add(itemSizeOption("chest_item_size", NoUiConfig.chestItemSize(), NoUiConfig::setChestItemSize));
+				switches.add(itemSizeOption("barrel_item_size", NoUiConfig.barrelItemSize(), NoUiConfig::setBarrelItemSize));
+				switches.add(itemSizeOption("shulker_item_size", NoUiConfig.shulkerItemSize(), NoUiConfig::setShulkerItemSize));
+			}
 			this.list.addSmall(switches.toArray(new OptionInstance<?>[0]));
 		}
+	}
+
+	private static OptionInstance<Integer> itemSizeOption(
+		final String key, final double size, final java.util.function.DoubleConsumer setter
+	) {
+		return new OptionInstance<>(
+			"config.nouimod." + key,
+			OptionInstance.noTooltip(),
+			(caption, value) -> Component.translatable(
+				"options.generic_value", caption, Component.literal(String.format(Locale.ROOT, "%.1f px", value / 10.0))
+			),
+			new OptionInstance.IntRange(10, 40),
+			(int) Math.round(size * 10.0),
+			value -> setter.accept(value / 10.0)
+		);
 	}
 
 	@Override
