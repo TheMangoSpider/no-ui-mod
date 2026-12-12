@@ -1,9 +1,12 @@
 package com.matheus.nouimod.block;
 
 import com.matheus.nouimod.block.entity.CraftingStationBlockEntity;
+import com.matheus.nouimod.config.Machine;
+import com.matheus.nouimod.config.SwitchedOff;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -19,6 +22,10 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
+import net.minecraft.world.inventory.CraftingMenu;
+import net.minecraft.world.inventory.ContainerLevelAccess;
+import net.minecraft.world.SimpleMenuProvider;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.phys.BlockHitResult;
 import org.jspecify.annotations.Nullable;
 
@@ -75,6 +82,9 @@ public class CraftingStationBlock extends BaseEntityBlock {
 		final InteractionHand hand,
 		final BlockHitResult hitResult
 	) {
+		if (SwitchedOff.off(Machine.CRAFTING_STATION)) {
+			return SwitchedOff.giveBack(level, pos, player) ? InteractionResult.SUCCESS : openVanillaScreen(player);
+		}
 		if (itemStack.isEmpty()) {
 			// Empty hand: let useWithoutItem handle it (vanilla only does that for the main hand).
 			return InteractionResult.TRY_WITH_EMPTY_HAND;
@@ -101,6 +111,9 @@ public class CraftingStationBlock extends BaseEntityBlock {
 	/** Main hand empty. Top face: take items back. Any side: craft. */
 	@Override
 	protected InteractionResult useWithoutItem(final BlockState state, final Level level, final BlockPos pos, final Player player, final BlockHitResult hitResult) {
+		if (SwitchedOff.off(Machine.CRAFTING_STATION)) {
+			return SwitchedOff.giveBack(level, pos, player) ? InteractionResult.SUCCESS : openVanillaScreen(player);
+		}
 		if (!(level.getBlockEntity(pos) instanceof CraftingStationBlockEntity station)) {
 			return InteractionResult.PASS;
 		}
@@ -121,6 +134,16 @@ public class CraftingStationBlock extends BaseEntityBlock {
 		}
 		if (level instanceof ServerLevel serverLevel) {
 			station.craft(serverLevel, player);
+		}
+		return InteractionResult.SUCCESS;
+	}
+
+	private static InteractionResult openVanillaScreen(final Player player) {
+		if (player instanceof ServerPlayer serverPlayer) {
+			serverPlayer.openMenu(new SimpleMenuProvider(
+				(id, inventory, ignored) -> new CraftingMenu(id, inventory, ContainerLevelAccess.NULL),
+				Component.translatable("container.crafting")
+			));
 		}
 		return InteractionResult.SUCCESS;
 	}

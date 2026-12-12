@@ -88,19 +88,22 @@ public final class StandingItems {
 		// Which item is the player looking at? Same test the server uses to decide what a click takes.
 		HitResult hit = Minecraft.getInstance().hitResult;
 		boolean inside = false;
+		ChestLayout.Hit looked = null;
 		if (player != null && level != null && hit instanceof BlockHitResult blockHit && hit.getType() == HitResult.Type.BLOCK
 			&& isThisBlock(blockHit.getBlockPos(), pos, blockState)) {
 			Vec3 look = player.getViewVector(partialTicks);
 			double reach = player.blockInteractionRange() + 1.0;
-			ChestLayout.Hit looked = ChestLayout.lookedAt(level, pos, blockState, eye, look, reach, contents);
+			looked = ChestLayout.lookedAt(level, pos, blockState, eye, look, reach, contents);
 			if (looked != null && looked.pos().equals(pos)) {
 				this.hoveredSlot = looked.slot();
 			}
 			// Only while it's really open (contents given): aiming into it, on an item or a gap.
 			inside = looked != null || (contents.at(pos) != null && ChestLayout.looksInside(level, pos, blockState, eye, look, reach));
 		}
-		if (this.hoveredSlot >= 0) {
-			HoveredItem.set(pos.immutable(), this.hoveredSlot);
+		if (looked != null) {
+			// Both halves run this test. Publish the actual hit half so the other renderer
+			// can't replace it with a gap result for its own half.
+			HoveredItem.set(looked.pos().immutable(), looked.slot());
 		} else if (inside) {
 			HoveredItem.set(pos.immutable(), -1);
 		} else {

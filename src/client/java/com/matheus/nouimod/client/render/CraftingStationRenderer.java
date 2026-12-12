@@ -2,6 +2,8 @@ package com.matheus.nouimod.client.render;
 
 import com.matheus.nouimod.block.CraftingStationBlock;
 import com.matheus.nouimod.block.entity.CraftingStationBlockEntity;
+import com.matheus.nouimod.config.Machine;
+import com.matheus.nouimod.config.NoUiConfig;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
@@ -64,6 +66,9 @@ public class CraftingStationRenderer implements BlockEntityRenderer<CraftingStat
 		final ModelFeatureRenderer.@Nullable CrumblingOverlay breakProgress
 	) {
 		BlockEntityRenderer.super.extractRenderState(station, state, partialTicks, cameraPosition, breakProgress);
+		if (!NoUiConfig.on(Machine.CRAFTING_STATION)) {
+			return;
+		}
 		Level level = station.getLevel();
 		BlockPos pos = station.getBlockPos();
 		state.facing = station.getBlockState().getValue(CraftingStationBlock.FACING);
@@ -102,6 +107,9 @@ public class CraftingStationRenderer implements BlockEntityRenderer<CraftingStat
 	public void submit(
 		final CraftingStationRenderState state, final PoseStack poseStack, final SubmitNodeCollector collector, final CameraRenderState camera
 	) {
+		if (!NoUiConfig.on(Machine.CRAFTING_STATION)) {
+			return;
+		}
 		this.submitGrid(state, poseStack, collector);
 		if (state.hoveredCell >= 0) {
 			submitHighlight(state, poseStack, collector);

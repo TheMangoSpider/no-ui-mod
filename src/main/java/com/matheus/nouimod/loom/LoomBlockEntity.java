@@ -47,6 +47,7 @@ public class LoomBlockEntity extends BlockEntity {
 	public static final int MAX_LAYERS = 6;
 
 	private ItemStack banner = ItemStack.EMPTY;
+	private ItemStack patternItem = ItemStack.EMPTY;
 
 	public LoomBlockEntity(final BlockPos pos, final BlockState state) {
 		super(ModBlocks.LOOM_ENTITY, pos, state);
@@ -57,11 +58,21 @@ public class LoomBlockEntity extends BlockEntity {
 		return this.banner;
 	}
 
+	/** The reusable pattern item sitting in the loom, or empty. */
+	public ItemStack patternItem() {
+		return this.patternItem;
+	}
+
 	// ---- What can be done (shared with the client) ---------------------------------------------
 
 	/** A dye the loom takes. */
 	public static boolean isDye(final ItemStack stack) {
 		return stack.is(ItemTags.LOOM_DYES) && stack.has(DataComponents.DYE);
+	}
+
+	/** An item that offers one or more banner patterns in vanilla's loom. */
+	public static boolean isPatternItem(final ItemStack stack) {
+		return stack.has(DataComponents.PROVIDES_BANNER_PATTERNS);
 	}
 
 	/** The pattern item in the player's other hand (a creeper charge, flower charge...), or empty. */
@@ -96,7 +107,25 @@ public class LoomBlockEntity extends BlockEntity {
 		this.changed(level, player);
 	}
 
+	/** Stores one reusable pattern item, returning the previous one to the player. */
+	public void putPatternItem(final ServerLevel level, final ItemStack fromHand, final Player player) {
+		ItemStack placed = fromHand.consumeAndReturn(1, player);
+		if (!this.patternItem.isEmpty()) {
+			player.getInventory().placeItemBackInInventory(this.patternItem, Prediction.SERVER_ONLY);
+		}
+		this.patternItem = placed;
+		level.playSound(null, this.worldPosition, SoundEvents.ITEM_FRAME_ADD_ITEM, SoundSource.BLOCKS, 1.0F, 1.0F);
+		this.changed(level, player);
+	}
+
 	public void take(final ServerLevel level, final Player player) {
+		if (!this.patternItem.isEmpty()) {
+			player.getInventory().placeItemBackInInventory(this.patternItem, Prediction.SERVER_ONLY);
+			this.patternItem = ItemStack.EMPTY;
+			level.playSound(null, this.worldPosition, SoundEvents.ITEM_FRAME_REMOVE_ITEM, SoundSource.BLOCKS, 1.0F, 1.0F);
+			this.changed(level, player);
+			return;
+		}
 		if (this.banner.isEmpty()) {
 			return;
 		}
@@ -120,9 +149,9 @@ public class LoomBlockEntity extends BlockEntity {
 		LoomMenu menu = new LoomMenu(0, player.getInventory(), ContainerLevelAccess.create(level, this.worldPosition));
 		menu.getBannerSlot().set(this.banner.copy());
 		menu.getDyeSlot().set(dye.copyWithCount(1));
-		ItemStack patternItem = patternItem(player);
-		if (!patternItem.isEmpty()) {
-			menu.getPatternSlot().set(patternItem.copyWithCount(1));
+		ItemStack selectedPatternItem = this.patternItem.isEmpty() ? patternItem(player) : this.patternItem;
+		if (!selectedPatternItem.isEmpty()) {
+			menu.getPatternSlot().set(selectedPatternItem.copyWithCount(1));
 		}
 		int index = menu.getSelectablePatterns().indexOf(pattern);
 		if (index < 0 || !menu.clickMenuButton(player, index)) {
@@ -152,6 +181,7 @@ public class LoomBlockEntity extends BlockEntity {
 	protected void loadAdditional(final ValueInput input) {
 		super.loadAdditional(input);
 		this.banner = input.read("Banner", ItemStack.OPTIONAL_CODEC).orElse(ItemStack.EMPTY);
+		this.patternItem = input.read("PatternItem", ItemStack.OPTIONAL_CODEC).orElse(ItemStack.EMPTY);
 		AddedBlockEntities.redrawOnClient(this);
 	}
 
@@ -159,6 +189,7 @@ public class LoomBlockEntity extends BlockEntity {
 	protected void saveAdditional(final ValueOutput output) {
 		super.saveAdditional(output);
 		output.store("Banner", ItemStack.OPTIONAL_CODEC, this.banner);
+		output.store("PatternItem", ItemStack.OPTIONAL_CODEC, this.patternItem);
 	}
 
 	@Override
@@ -171,6 +202,7 @@ public class LoomBlockEntity extends BlockEntity {
 		try (ProblemReporter.ScopedCollector reporter = new ProblemReporter.ScopedCollector(this.problemPath(), LOGGER)) {
 			TagValueOutput output = TagValueOutput.createWithContext(reporter, registries);
 			output.store("Banner", ItemStack.OPTIONAL_CODEC, this.banner);
+			output.store("PatternItem", ItemStack.OPTIONAL_CODEC, this.patternItem);
 			return output.buildResult();
 		}
 	}
@@ -180,6 +212,7 @@ public class LoomBlockEntity extends BlockEntity {
 	public void preRemoveSideEffects(final BlockPos pos, final BlockState state) {
 		if (this.level != null) {
 			Containers.dropItemStack(this.level, pos.getX(), pos.getY(), pos.getZ(), this.banner);
+			Containers.dropItemStack(this.level, pos.getX(), pos.getY(), pos.getZ(), this.patternItem);
 		}
 	}
 

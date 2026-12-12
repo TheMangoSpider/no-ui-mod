@@ -2,6 +2,8 @@ package com.matheus.nouimod.config;
 
 import com.matheus.nouimod.anvil.AnvilBlockEntity;
 import com.matheus.nouimod.beacon.NoUiBeacon;
+import com.matheus.nouimod.block.entity.CraftingStationBlockEntity;
+import com.matheus.nouimod.block.entity.SmithingStationBlockEntity;
 import com.matheus.nouimod.cartography.CartographyTableBlockEntity;
 import com.matheus.nouimod.chest.NoUiChest;
 import com.matheus.nouimod.enchanting.EnchantingData;
@@ -42,11 +44,13 @@ public final class SwitchedOff {
 			lid.nouimod$setLidOpen(false); // vanilla opens and closes it from now on
 		}
 		boolean had = switch (blockEntity) {
+			case CraftingStationBlockEntity station -> station.getGrid().stream().anyMatch(stack -> !stack.isEmpty());
+			case SmithingStationBlockEntity station -> !station.getItem(0).isEmpty() || !station.getItem(1).isEmpty() || !station.getItem(2).isEmpty();
 			case AnvilBlockEntity anvil -> !anvil.getItem(0).isEmpty() || !anvil.getItem(1).isEmpty();
 			case GrindstoneBlockEntity grindstone -> !grindstone.items().isEmpty();
 			case StonecutterBlockEntity stonecutter -> !stonecutter.input().isEmpty();
 			case CartographyTableBlockEntity table -> !table.map().isEmpty();
-			case LoomBlockEntity loom -> !loom.banner().isEmpty();
+			case LoomBlockEntity loom -> !loom.patternItem().isEmpty() || !loom.banner().isEmpty();
 			case FletchingTableBlockEntity table -> !table.arrows().isEmpty();
 			case EnchantingTableAccess table -> !table.nouimod$data().item.isEmpty() || !table.nouimod$data().lapis.isEmpty();
 			case NoUiBeacon beacon -> !beacon.nouimod$payment().isEmpty();
@@ -56,6 +60,20 @@ public final class SwitchedOff {
 			return had;
 		}
 		switch (blockEntity) {
+			case CraftingStationBlockEntity station -> {
+				for (int slot = 0; slot < CraftingStationBlockEntity.SIZE * CraftingStationBlockEntity.SIZE; slot++) {
+					if (!station.getItem(slot).isEmpty()) {
+						station.take(serverLevel, slot, player);
+					}
+				}
+			}
+			case SmithingStationBlockEntity station -> {
+				for (int slot = 0; slot < 3; slot++) {
+					if (!station.getItem(slot).isEmpty()) {
+						station.take(serverLevel, slot, player);
+					}
+				}
+			}
 			case AnvilBlockEntity anvil -> {
 				for (int slot = 0; slot < 2; slot++) {
 					if (!anvil.getItem(slot).isEmpty()) {
@@ -72,7 +90,11 @@ public final class SwitchedOff {
 			}
 			case StonecutterBlockEntity stonecutter -> stonecutter.take(serverLevel, player);
 			case CartographyTableBlockEntity table -> table.take(serverLevel, player);
-			case LoomBlockEntity loom -> loom.take(serverLevel, player);
+			case LoomBlockEntity loom -> {
+				while (!loom.patternItem().isEmpty() || !loom.banner().isEmpty()) {
+					loom.take(serverLevel, player);
+				}
+			}
 			case FletchingTableBlockEntity table -> table.take(serverLevel, player);
 			case EnchantingTableAccess table -> {
 				EnchantingData data = table.nouimod$data();

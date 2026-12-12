@@ -15,6 +15,9 @@ public enum Machine {
 	CHEST_BOAT("chest_boat", Group.STORAGE),
 	CHEST_MINECART("chest_minecart", Group.STORAGE),
 	// Workstations
+	CRAFTING_STATION("crafting_station", Group.WORKSTATIONS),
+	SMITHING_STATION("smithing_station", Group.WORKSTATIONS),
+	SMELTERS("smelters", Group.WORKSTATIONS),
 	CRAFTER("crafter", Group.WORKSTATIONS),
 	ANVIL("anvil", Group.WORKSTATIONS),
 	GRINDSTONE("grindstone", Group.WORKSTATIONS),

@@ -3,6 +3,7 @@ package com.matheus.nouimod.client.render;
 import com.matheus.nouimod.client.loom.LoomPreviews;
 import com.matheus.nouimod.loom.LoomBlockEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.Minecraft;
@@ -17,6 +18,8 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
 import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
+import net.minecraft.client.renderer.item.ItemModelResolver;
+import net.minecraft.client.renderer.item.ItemStackRenderState;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.resources.model.sprite.SpriteGetter;
@@ -29,6 +32,7 @@ import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.world.item.BannerItem;
 import net.minecraft.world.item.DyeColor;
+import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.LoomBlock;
@@ -63,6 +67,7 @@ public class LoomRenderer implements BlockEntityRenderer<LoomBlockEntity, LoomRe
 		public boolean hasBanner;
 		public DyeColor baseColor = DyeColor.WHITE;
 		public BannerPatternLayers layers = BannerPatternLayers.EMPTY;
+		public final ItemStackRenderState patternItem = new ItemStackRenderState();
 		public Direction front = Direction.NORTH;
 		public int topLight;
 		/** The previews: the banner with each pattern added. */
@@ -73,11 +78,13 @@ public class LoomRenderer implements BlockEntityRenderer<LoomBlockEntity, LoomRe
 	}
 
 	private final BannerFlagModel flag;
+	private final ItemModelResolver itemModelResolver;
 	private final SpriteGetter sprites;
 	private final Font font;
 
 	public LoomRenderer(final BlockEntityRendererProvider.Context context) {
 		this.flag = new BannerFlagModel(context.bakeLayer(ModelLayers.STANDING_BANNER_FLAG));
+		this.itemModelResolver = context.itemModelResolver();
 		this.sprites = context.sprites();
 		this.font = context.font();
 	}
@@ -96,10 +103,17 @@ public class LoomRenderer implements BlockEntityRenderer<LoomBlockEntity, LoomRe
 		Level level = loom.getLevel();
 		BlockPos pos = loom.getBlockPos();
 		ItemStack banner = loom.banner();
+		ItemStack patternItem = loom.patternItem();
+		int seed = (int) pos.asLong();
+		this.itemModelResolver.updateForTopItem(state.patternItem, patternItem, ItemDisplayContext.FIXED, level, null, seed);
 		state.previews.clear();
 		state.spots = List.of();
 		state.hovered = -1;
 		state.label = null;
+		if (level != null) {
+			state.topLight = LightCoordsUtil.getLightCoords(level, pos.above());
+		}
+		state.front = loom.getBlockState().getValue(LoomBlock.FACING);
 		state.hasBanner = banner.getItem() instanceof BannerItem && level != null;
 		if (!state.hasBanner) {
 			LoomPreviews.clear(pos);
@@ -107,8 +121,6 @@ public class LoomRenderer implements BlockEntityRenderer<LoomBlockEntity, LoomRe
 		}
 		state.baseColor = ((BannerItem) banner.getItem()).getColor();
 		state.layers = banner.getOrDefault(DataComponents.BANNER_PATTERNS, BannerPatternLayers.EMPTY);
-		state.front = loom.getBlockState().getValue(LoomBlock.FACING);
-		state.topLight = LightCoordsUtil.getLightCoords(level, pos.above());
 
 		// The previews, while the player holds a dye and the banner has room for another layer.
 		LocalPlayer player = Minecraft.getInstance().player;
@@ -119,7 +131,8 @@ public class LoomRenderer implements BlockEntityRenderer<LoomBlockEntity, LoomRe
 			return;
 		}
 		DyeColor color = dye.get(DataComponents.DYE);
-		List<Holder<BannerPattern>> patterns = LoomBlockEntity.selectablePatterns(level.registryAccess(), LoomBlockEntity.patternItem(player));
+		ItemStack selectedPatternItem = patternItem.isEmpty() ? LoomBlockEntity.patternItem(player) : patternItem;
+		List<Holder<BannerPattern>> patterns = LoomBlockEntity.selectablePatterns(level.registryAccess(), selectedPatternItem);
 		for (Holder<BannerPattern> pattern : patterns) {
 			state.previews.add(new BannerPatternLayers.Builder().addAll(state.layers).add(pattern, color).build());
 		}
@@ -145,10 +158,16 @@ public class LoomRenderer implements BlockEntityRenderer<LoomBlockEntity, LoomRe
 
 	@Override
 	public void submit(final State state, final PoseStack poseStack, final SubmitNodeCollector collector, final CameraRenderState camera) {
+		if (!state.hasBanner && state.patternItem.isEmpty()) {
+			return;
+		}
+		if (state.hasBanner) {
+			this.submitFlatBanner(state, poseStack, collector);
+		}
+		this.submitPatternItem(state, poseStack, collector);
 		if (!state.hasBanner) {
 			return;
 		}
-		this.submitFlatBanner(state, poseStack, collector);
 		Vec3 corner = Vec3.atLowerCornerOf(state.blockPos);
 		double top = 0.0;
 		for (LoomPreviews.Spot spot : state.spots) {
@@ -174,6 +193,21 @@ public class LoomRenderer implements BlockEntityRenderer<LoomBlockEntity, LoomRe
 				this.submitLabel(state.label, new Vec3(at.x, top + LoomPreviews.HEIGHT * HOVERED_GROWTH / 2.0 + 0.06, at.z), poseStack, collector, camera);
 			}
 		}
+	}
+
+	private void submitPatternItem(final State state, final PoseStack poseStack, final SubmitNodeCollector collector) {
+		if (state.patternItem.isEmpty()) {
+			return;
+		}
+		Direction back = state.front.getOpposite();
+		poseStack.pushPose();
+		poseStack.translate(0.5F, 1.04F, 0.5F);
+		poseStack.rotateDegrees(Axis.YP, 180.0F - back.toYRot());
+		poseStack.rotateDegrees(Axis.XP, -90.0F);
+		FacingItems.faceFront(poseStack);
+		poseStack.scale(0.14F, 0.14F, 0.14F);
+		state.patternItem.submit(poseStack, collector, state.topLight, OverlayTexture.NO_OVERLAY, 0);
+		poseStack.popPose();
 	}
 
 	/** Lying on the loom, its top toward the loom's back. */

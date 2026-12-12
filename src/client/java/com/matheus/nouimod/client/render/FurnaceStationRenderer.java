@@ -2,6 +2,8 @@ package com.matheus.nouimod.client.render;
 
 import com.matheus.nouimod.block.FurnaceStationBlock;
 import com.matheus.nouimod.block.entity.FurnaceStationBlockEntity;
+import com.matheus.nouimod.config.Machine;
+import com.matheus.nouimod.config.NoUiConfig;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -64,6 +66,9 @@ public class FurnaceStationRenderer implements BlockEntityRenderer<FurnaceStatio
 		final ModelFeatureRenderer.@Nullable CrumblingOverlay breakProgress
 	) {
 		BlockEntityRenderer.super.extractRenderState(furnace, state, partialTicks, cameraPosition, breakProgress);
+		if (!NoUiConfig.on(Machine.SMELTERS)) {
+			return;
+		}
 		Level level = furnace.getLevel();
 		BlockPos pos = furnace.getBlockPos();
 		FrontAndTop orientation = furnace.getBlockState().getValue(FurnaceStationBlock.ORIENTATION);
@@ -92,6 +97,9 @@ public class FurnaceStationRenderer implements BlockEntityRenderer<FurnaceStatio
 	public void submit(
 		final FurnaceStationRenderState state, final PoseStack poseStack, final SubmitNodeCollector collector, final CameraRenderState camera
 	) {
+		if (!NoUiConfig.on(Machine.SMELTERS)) {
+			return;
+		}
 		poseStack.pushPose();
 		// Turn so that, from here on, x = the viewer's right, y = up on the texture and
 		// z = out of the front, with the origin at the middle of the block.

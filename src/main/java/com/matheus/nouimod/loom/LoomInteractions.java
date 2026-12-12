@@ -27,8 +27,9 @@ import net.minecraft.world.level.block.entity.BannerPattern;
  *   <li>Holding a banner: lay it on top of the loom.</li>
  *   <li>Holding a dye with a banner on: every pattern you can add floats above the loom as a
  *       preview of your banner with it, in that dye's color (the client draws them). Click one
- *       to add it; it arrives here as an {@link Apply}. A pattern item (creeper charge, flower
- *       charge...) in your other hand offers its patterns instead, like vanilla's pattern slot.</li>
+ *       to add it; it arrives here as an {@link Apply}. Place a pattern item (creeper charge,
+ *       flower charge...) on the loom to select its patterns, like vanilla's reusable pattern slot.
+ *       An off-hand pattern item still works when none is stored.</li>
  *   <li>Empty hand: take the banner back.</li>
  * </ul>
  */
@@ -79,7 +80,9 @@ public final class LoomInteractions {
 			return InteractionResult.TRY_WITH_EMPTY_HAND;
 		}
 		if (level instanceof ServerLevel serverLevel && level.getBlockEntity(pos) instanceof LoomBlockEntity loom) {
-			if (LoomBlockEntity.isBanner(stack)) {
+			if (LoomBlockEntity.isPatternItem(stack)) {
+				loom.putPatternItem(serverLevel, stack, player);
+			} else if (LoomBlockEntity.isBanner(stack)) {
 				loom.putBanner(serverLevel, stack, player);
 			} else if (!LoomBlockEntity.isDye(stack) || loom.banner().isEmpty()) {
 				// A dye on the block itself does nothing: you pick a pattern from the previews above.

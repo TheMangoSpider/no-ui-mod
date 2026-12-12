@@ -2,6 +2,8 @@ package com.matheus.nouimod.client.render;
 
 import com.matheus.nouimod.block.SmithingStationBlock;
 import com.matheus.nouimod.block.entity.SmithingStationBlockEntity;
+import com.matheus.nouimod.config.Machine;
+import com.matheus.nouimod.config.NoUiConfig;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
@@ -71,6 +73,9 @@ public class SmithingStationRenderer implements BlockEntityRenderer<SmithingStat
 		final ModelFeatureRenderer.@Nullable CrumblingOverlay breakProgress
 	) {
 		BlockEntityRenderer.super.extractRenderState(station, state, partialTicks, cameraPosition, breakProgress);
+		if (!NoUiConfig.on(Machine.SMITHING_STATION)) {
+			return;
+		}
 		Level level = station.getLevel();
 		BlockPos pos = station.getBlockPos();
 		state.facing = station.getBlockState().getValue(SmithingStationBlock.FACING);
@@ -95,6 +100,9 @@ public class SmithingStationRenderer implements BlockEntityRenderer<SmithingStat
 
 	@Override
 	public void submit(final State state, final PoseStack poseStack, final SubmitNodeCollector collector, final CameraRenderState camera) {
+		if (!NoUiConfig.on(Machine.SMITHING_STATION)) {
+			return;
+		}
 		Direction right = SmithingStationBlock.rightOf(state.facing);
 		for (int slot = 0; slot < 3; slot++) {
 			ItemStackRenderState item = state.items[slot];

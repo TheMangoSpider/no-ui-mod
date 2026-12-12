@@ -1,6 +1,8 @@
 package com.matheus.nouimod.block;
 
 import com.matheus.nouimod.block.entity.FurnaceStationBlockEntity;
+import com.matheus.nouimod.config.Machine;
+import com.matheus.nouimod.config.NoUiConfig;
 import com.matheus.nouimod.registry.ModBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -8,6 +10,7 @@ import net.minecraft.core.FrontAndTop;
 import net.minecraft.core.Vec3i;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -163,6 +166,12 @@ public class FurnaceStationBlock extends BaseEntityBlock {
 		final InteractionHand hand,
 		final BlockHitResult hitResult
 	) {
+		if (!NoUiConfig.on(Machine.SMELTERS)) {
+			if (player instanceof ServerPlayer serverPlayer && level.getBlockEntity(pos) instanceof FurnaceStationBlockEntity furnace) {
+				serverPlayer.openMenu(furnace);
+			}
+			return InteractionResult.SUCCESS;
+		}
 		if (itemStack.isEmpty()) {
 			return InteractionResult.TRY_WITH_EMPTY_HAND;
 		}
@@ -180,6 +189,12 @@ public class FurnaceStationBlock extends BaseEntityBlock {
 
 	@Override
 	protected InteractionResult useWithoutItem(final BlockState state, final Level level, final BlockPos pos, final Player player, final BlockHitResult hitResult) {
+		if (!NoUiConfig.on(Machine.SMELTERS)) {
+			if (player instanceof ServerPlayer serverPlayer && level.getBlockEntity(pos) instanceof FurnaceStationBlockEntity furnace) {
+				serverPlayer.openMenu(furnace);
+			}
+			return InteractionResult.SUCCESS;
+		}
 		int slot = slotAt(state, pos, hitResult);
 		if (slot < 0 || !(level.getBlockEntity(pos) instanceof FurnaceStationBlockEntity furnace) || furnace.getItem(slot).isEmpty()) {
 			return InteractionResult.PASS;

@@ -1,9 +1,12 @@
 package com.matheus.nouimod.block;
 
 import com.matheus.nouimod.block.entity.SmithingStationBlockEntity;
+import com.matheus.nouimod.config.Machine;
+import com.matheus.nouimod.config.SwitchedOff;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -19,6 +22,10 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
+import net.minecraft.world.inventory.ContainerLevelAccess;
+import net.minecraft.world.inventory.SmithingMenu;
+import net.minecraft.world.SimpleMenuProvider;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
@@ -80,6 +87,9 @@ public class SmithingStationBlock extends BaseEntityBlock {
 		final ItemStack itemStack, final BlockState state, final Level level, final BlockPos pos, final Player player,
 		final InteractionHand hand, final BlockHitResult hitResult
 	) {
+		if (SwitchedOff.off(Machine.SMITHING_STATION)) {
+			return SwitchedOff.giveBack(level, pos, player) ? InteractionResult.SUCCESS : openVanillaScreen(player);
+		}
 		if (itemStack.isEmpty()) {
 			return InteractionResult.TRY_WITH_EMPTY_HAND;
 		}
@@ -95,6 +105,9 @@ public class SmithingStationBlock extends BaseEntityBlock {
 	/** Main hand empty. A slot: take it back. Around the slots, or a side: smith. */
 	@Override
 	protected InteractionResult useWithoutItem(final BlockState state, final Level level, final BlockPos pos, final Player player, final BlockHitResult hitResult) {
+		if (SwitchedOff.off(Machine.SMITHING_STATION)) {
+			return SwitchedOff.giveBack(level, pos, player) ? InteractionResult.SUCCESS : openVanillaScreen(player);
+		}
 		if (!(level.getBlockEntity(pos) instanceof SmithingStationBlockEntity station)) {
 			return InteractionResult.PASS;
 		}
@@ -105,11 +118,22 @@ public class SmithingStationBlock extends BaseEntityBlock {
 			}
 			return InteractionResult.SUCCESS;
 		}
+
 		if (slot >= 0 || !station.hasPreview()) {
 			return InteractionResult.PASS; // an empty slot, or nothing to make
 		}
 		if (level instanceof ServerLevel serverLevel) {
 			station.smith(serverLevel, player);
+		}
+		return InteractionResult.SUCCESS;
+	}
+
+	private static InteractionResult openVanillaScreen(final Player player) {
+		if (player instanceof ServerPlayer serverPlayer) {
+			serverPlayer.openMenu(new SimpleMenuProvider(
+				(id, inventory, ignored) -> new SmithingMenu(id, inventory, ContainerLevelAccess.NULL),
+				Component.translatable("container.upgrade")
+			));
 		}
 		return InteractionResult.SUCCESS;
 	}
