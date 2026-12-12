@@ -32,7 +32,10 @@ public class FletchingTableBlockEntity extends BlockEntity {
 	public static final int ARROWS_PER_POTION = 2;
 
 	private ItemStack arrows = ItemStack.EMPTY;
-	/** Which way the arrows lie (radians around the table), fixed when they're first put down: pointing away from whoever put them. */
+	/**
+	 * Which way the arrows lie (radians around the table), fixed when they're first
+	 * put down: pointing away from whoever put them.
+	 */
 	private float arrowsYaw;
 
 	public FletchingTableBlockEntity(final BlockPos pos, final BlockState state) {
@@ -48,9 +51,13 @@ public class FletchingTableBlockEntity extends BlockEntity {
 		return this.arrowsYaw;
 	}
 
-	// ---- Changing (server only) --------------------------------------------------------------
+	// ---- Changing (server only)
+	// --------------------------------------------------------------
 
-	/** A click with something in hand: arrows go on, glowstone or a potion makes arrows from them. */
+	/**
+	 * A click with something in hand: arrows go on, glowstone or a potion makes
+	 * arrows from them.
+	 */
 	public void use(final ServerLevel level, final ItemStack held, final Player player) {
 		boolean worked;
 		if (held.is(Items.ARROW)) {
@@ -68,18 +75,21 @@ public class FletchingTableBlockEntity extends BlockEntity {
 	}
 
 	private static boolean isPotion(final ItemStack stack) {
-		return (stack.is(Items.POTION) || stack.is(Items.SPLASH_POTION) || stack.is(Items.LINGERING_POTION)) && stack.has(DataComponents.POTION_CONTENTS);
+		return (stack.is(Items.POTION) || stack.is(Items.SPLASH_POTION) || stack.is(Items.LINGERING_POTION))
+				&& stack.has(DataComponents.POTION_CONTENTS);
 	}
 
 	private boolean addArrows(final ServerLevel level, final ItemStack held, final Player player) {
-		int room = this.arrows.isEmpty() ? held.getMaxStackSize() : this.arrows.getMaxStackSize() - this.arrows.getCount();
+		int room = Math.min(held.getCount(), this.arrows.isEmpty() ? held.getMaxStackSize()
+				: this.arrows.getMaxStackSize() - this.arrows.getCount());
 		if (room <= 0) {
 			return false;
 		}
 		ItemStack added = held.consumeAndReturn(room, player);
 		if (this.arrows.isEmpty()) {
 			this.arrows = added;
-			this.arrowsYaw = (float) Math.atan2(player.getX() - (this.worldPosition.getX() + 0.5), player.getZ() - (this.worldPosition.getZ() + 0.5));
+			this.arrowsYaw = (float) Math.atan2(player.getX() - (this.worldPosition.getX() + 0.5),
+					player.getZ() - (this.worldPosition.getZ() + 0.5));
 		} else {
 			this.arrows.grow(added.getCount());
 		}
@@ -88,7 +98,7 @@ public class FletchingTableBlockEntity extends BlockEntity {
 		return true;
 	}
 
-	/** One glowstone dust per arrow, as many as both allow; whatever's left over stays. */
+	/** One glowstone dust turns one arrow into two spectral arrows. */
 	private boolean makeSpectral(final ServerLevel level, final ItemStack dust, final Player player) {
 		int made = Math.min(this.arrows.getCount(), dust.getCount());
 		if (made <= 0) {
@@ -96,12 +106,13 @@ public class FletchingTableBlockEntity extends BlockEntity {
 		}
 		dust.consume(made, player);
 		this.arrows.shrink(made);
-		this.give(level, new ItemStack(Items.SPECTRAL_ARROW, made), player);
+		this.give(level, new ItemStack(Items.SPECTRAL_ARROW, made * 2), player);
 		return true;
 	}
 
 	/**
-	 * Each potion tips two arrows, as many as the arrows and potions allow (a last odd arrow uses
+	 * Each potion tips two arrows, as many as the arrows and potions allow (a last
+	 * odd arrow uses
 	 * a whole potion). The empty bottles come back, and whatever's left over stays.
 	 */
 	private boolean makeTipped(final ServerLevel level, final ItemStack potion, final Player player) {
@@ -111,19 +122,27 @@ public class FletchingTableBlockEntity extends BlockEntity {
 		}
 		int potionsUsed = (made + ARROWS_PER_POTION - 1) / ARROWS_PER_POTION;
 		ItemStack tipped = new ItemStack(Items.TIPPED_ARROW, made);
-		tipped.set(DataComponents.POTION_CONTENTS, potion.getOrDefault(DataComponents.POTION_CONTENTS, PotionContents.EMPTY));
+		tipped.set(DataComponents.POTION_CONTENTS,
+				potion.getOrDefault(DataComponents.POTION_CONTENTS, PotionContents.EMPTY));
 		boolean infinite = player.hasInfiniteMaterials();
 		potion.consume(potionsUsed, player);
 		this.arrows.shrink(made);
 		this.give(level, tipped, player);
 		if (!infinite) {
-			player.getInventory().placeItemBackInInventory(new ItemStack(Items.GLASS_BOTTLE, potionsUsed), Prediction.SERVER_ONLY);
+			player.getInventory().placeItemBackInInventory(new ItemStack(Items.GLASS_BOTTLE, potionsUsed),
+					Prediction.SERVER_ONLY);
 		}
 		return true;
 	}
 
 	private void give(final ServerLevel level, final ItemStack made, final Player player) {
-		player.getInventory().placeItemBackInInventory(made, Prediction.SERVER_ONLY);
+		int remaining = made.getCount();
+		int maxStackSize = made.getMaxStackSize();
+		while (remaining > 0) {
+			int count = Math.min(remaining, maxStackSize);
+			player.getInventory().placeItemBackInInventory(made.copyWithCount(count), Prediction.SERVER_ONLY);
+			remaining -= count;
+		}
 		if (this.arrows.isEmpty()) {
 			this.arrows = ItemStack.EMPTY;
 		}
@@ -147,7 +166,8 @@ public class FletchingTableBlockEntity extends BlockEntity {
 		level.sendBlockUpdated(this.worldPosition, this.getBlockState(), this.getBlockState(), 3);
 	}
 
-	// ---- Saving and syncing ---------------------------------------------------------------
+	// ---- Saving and syncing
+	// ---------------------------------------------------------------
 
 	@Override
 	protected void loadAdditional(final ValueInput input) {
@@ -170,7 +190,8 @@ public class FletchingTableBlockEntity extends BlockEntity {
 
 	@Override
 	public CompoundTag getUpdateTag(final HolderLookup.Provider registries) {
-		try (ProblemReporter.ScopedCollector reporter = new ProblemReporter.ScopedCollector(this.problemPath(), LOGGER)) {
+		try (ProblemReporter.ScopedCollector reporter = new ProblemReporter.ScopedCollector(this.problemPath(),
+				LOGGER)) {
 			TagValueOutput output = TagValueOutput.createWithContext(reporter, registries);
 			output.store("Arrows", ItemStack.OPTIONAL_CODEC, this.arrows);
 			output.putFloat("ArrowsYaw", this.arrowsYaw);

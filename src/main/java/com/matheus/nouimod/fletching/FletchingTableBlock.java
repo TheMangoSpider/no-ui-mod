@@ -21,7 +21,7 @@ import net.minecraft.world.phys.BlockHitResult;
  * with a use: tipping arrows more cheaply than the crafting table.
  * <ul>
  *   <li>Arrows: lay them on the table (up to a stack).</li>
- *   <li>Glowstone dust: one dust makes one spectral arrow, for as many arrows and dust as you have.</li>
+ *   <li>Glowstone dust: one dust turns one arrow into two spectral arrows.</li>
  *   <li>A potion (drinkable, splash or lingering, water too): each one tips two arrows.</li>
  *   <li>Empty hand: take the arrows back.</li>
  * </ul>
