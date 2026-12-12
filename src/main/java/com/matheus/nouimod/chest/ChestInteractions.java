@@ -266,6 +266,31 @@ public final class ChestInteractions {
 		return containers;
 	}
 
+	/** Adds a stack to the main inventory from its top-left slot, leaving any remainder in the stack. */
+	static void addToMainInventory(final Player player, final ItemStack stack) {
+		var inventory = player.getInventory();
+		for (int pass = 0; pass < 2 && !stack.isEmpty(); pass++) {
+			for (int row = 0; row < 3 && !stack.isEmpty(); row++) {
+				for (int column = 0; column < 9 && !stack.isEmpty(); column++) {
+					int slot = 9 + row * 9 + column;
+					ItemStack inSlot = inventory.getItem(slot);
+					if (pass == 0) {
+						if (inSlot.isEmpty() || !ItemStack.isSameItemSameComponents(inSlot, stack)) {
+							continue;
+						}
+						int room = Math.min(inSlot.getMaxStackSize(), inventory.getMaxStackSize()) - inSlot.getCount();
+						int added = Math.min(stack.getCount(), room);
+						inSlot.grow(added);
+						stack.shrink(added);
+					} else if (inSlot.isEmpty()) {
+						int amount = Math.min(stack.getCount(), Math.min(stack.getMaxStackSize(), inventory.getMaxStackSize()));
+						inventory.setItem(slot, stack.split(amount));
+					}
+				}
+			}
+		}
+	}
+
 	/** Takes every stack of the same item as {@code like} (see {@link #takeAll}), with the sound. */
 	public static void takeAllLike(final ServerLevel level, final BlockPos pos, final List<Container> containers, final ItemStack like, final Player player) {
 		if (takeAll(containers, like, player)) {
@@ -294,6 +319,7 @@ public final class ChestInteractions {
 					continue;
 				}
 				ItemStack moving = inSlot.copy();
+				addToMainInventory(player, moving);
 				player.getInventory().add(moving); // leaves in "moving" whatever didn't fit
 				moved |= moving.getCount() != inSlot.getCount();
 				items.setItem(slot, moving.isEmpty() ? ItemStack.EMPTY : moving);
@@ -322,6 +348,7 @@ public final class ChestInteractions {
 		}
 		ItemStack taken = items.removeItemNoUpdate(hit.slot());
 		items.setChanged();
+		addToMainInventory(player, taken);
 		player.getInventory().placeItemBackInInventory(taken, Prediction.SERVER_ONLY);
 		level.playSound(null, hit.pos(), SoundEvents.BUNDLE_REMOVE_ONE, SoundSource.BLOCKS, 1.0F, 1.0F);
 		level.gameEvent(player, GameEvent.BLOCK_CHANGE, hit.pos());

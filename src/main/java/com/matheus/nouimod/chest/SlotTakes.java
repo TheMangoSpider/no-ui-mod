@@ -132,6 +132,7 @@ public final class SlotTakes {
 		}
 		ItemStack taken = items.removeItemNoUpdate(slot);
 		items.setChanged();
+		ChestInteractions.addToMainInventory(player, taken);
 		player.getInventory().placeItemBackInInventory(taken, Prediction.SERVER_ONLY);
 		level.playSound(null, pos, SoundEvents.BUNDLE_REMOVE_ONE, SoundSource.BLOCKS, 1.0F, 1.0F);
 		level.gameEvent(player, GameEvent.BLOCK_CHANGE, pos);

@@ -53,6 +53,7 @@ public final class SpotInteractions {
 			container.unpackLootTable(player);
 			ItemStack taken = container.removeItemNoUpdate(slot);
 			container.setChanged();
+			ChestInteractions.addToMainInventory(player, taken);
 			player.getInventory().placeItemBackInInventory(taken, Prediction.SERVER_ONLY);
 			serverLevel.playSound(null, pos, SoundEvents.BUNDLE_REMOVE_ONE, SoundSource.BLOCKS, 1.0F, 1.0F);
 			serverLevel.gameEvent(player, GameEvent.BLOCK_CHANGE, pos);

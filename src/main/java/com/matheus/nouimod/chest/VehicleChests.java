@@ -164,6 +164,7 @@ public final class VehicleChests {
 			return;
 		}
 		items.setChanged();
+		ChestInteractions.addToMainInventory(player, taken);
 		player.getInventory().placeItemBackInInventory(taken, Prediction.SERVER_ONLY);
 		playSound(level, entity, SoundEvents.BUNDLE_REMOVE_ONE, 1.0F);
 		entity.gameEvent(GameEvent.BLOCK_CHANGE, player);
